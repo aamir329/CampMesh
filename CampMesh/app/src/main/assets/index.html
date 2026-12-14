@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net; connect-src 'self' https: wss:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-src 'none'; form-action 'self'">
+<title>CampMesh</title>
+<style>
+:root{--bg:#000;--card:#0b0b0b;--blue:#1e6fff;--green:#22c55e;--text:#fff;--mut:#9ca3af}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{padding:12px 16px;background:#050505;border-bottom:2px solid var(--blue);font-weight:700;font-size:20px;display:flex;justify-content:space-between;align-items:center;gap:10px}#voice-btn{background:#123d75;color:#fff;border:1px solid #2563eb;border-radius:9px;padding:8px 11px;font-size:13px;white-space:nowrap}#voice-status{font-size:11px;color:var(--mut);font-weight:400;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav{display:flex;overflow-x:auto;gap:8px;padding:10px;background:#050505}
+button{font-family:inherit}
+nav button,.btn{background:#111;color:#fff;border:1px solid #222;border-radius:10px;padding:10px 12px;font-size:14px;white-space:nowrap;cursor:pointer}
+nav button.on{background:var(--green);color:#000;border-color:var(--green)}
+.btn.blue{background:var(--blue);border-color:var(--blue)}
+main{padding:12px}
+.card{background:var(--card);border:1px solid #1f1f1f;border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;gap:6px}
+.cell{aspect-ratio:1;background:#111;border:1px solid #222;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;user-select:none;cursor:pointer}
+.muted{color:var(--mut);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+input{background:#111;color:#fff;border:1px solid #333;border-radius:8px;padding:10px;font-size:16px;width:100%}
+
+/* First-launch welcome, user guide and privacy centre */
+.cm-welcome-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(8px)}
+.cm-welcome-backdrop.open{display:flex}
+.cm-welcome{width:min(760px,100%);max-height:min(92vh,900px);overflow:auto;background:#0b1220;border:1px solid #26364e;border-radius:22px;box-shadow:0 24px 90px #000b;color:#f8fafc}
+.cm-welcome-hero{padding:25px 24px 20px;background:linear-gradient(135deg,#10294c,#101827 65%,#172554);border-bottom:1px solid #26364e}
+.cm-brandmark{width:46px;height:46px;border-radius:14px;background:#2563eb;display:grid;place-items:center;font-size:23px;font-weight:900;box-shadow:0 8px 24px #2563eb55}
+.cm-welcome-hero h1{font-size:27px;margin:14px 0 5px;letter-spacing:-.5px}
+.cm-welcome-hero p{margin:0;color:#cbd5e1;line-height:1.55;font-size:14px}
+.cm-welcome-tabs{display:flex;gap:7px;padding:12px 16px;border-bottom:1px solid #26364e;overflow-x:auto;background:#0d1727;position:sticky;top:0;z-index:2}
+.cm-welcome-tabs button{background:#111d30;color:#cbd5e1;border:1px solid #26364e;border-radius:10px;padding:9px 13px;font-size:13px;cursor:pointer}
+.cm-welcome-tabs button.active{background:#1d4ed8;border-color:#3b82f6;color:white}
+.cm-welcome-content{padding:18px 22px;line-height:1.65;font-size:14px;color:#dbe4f0}
+.cm-welcome-content h2{font-size:18px;color:white;margin:2px 0 9px}
+.cm-welcome-content h3{font-size:14px;color:#bfdbfe;margin:18px 0 5px}
+.cm-welcome-content p{margin:7px 0}
+.cm-welcome-content ul,.cm-welcome-content ol{padding-left:21px;margin:7px 0}
+.cm-welcome-content li{margin:5px 0}
+.cm-welcome-note{border:1px solid #334155;background:#111d30;padding:12px 13px;border-radius:12px;margin:12px 0;color:#cbd5e1}
+.cm-welcome-note.warn{border-color:#92400e;background:#271a0c;color:#fde68a}
+.cm-welcome-footer{padding:15px 20px 20px;border-top:1px solid #26364e;background:#0a1220}
+.cm-welcome-check{display:flex;gap:10px;align-items:flex-start;color:#cbd5e1;font-size:12px;line-height:1.5;margin-bottom:13px}
+.cm-welcome-check input{width:18px;min-width:18px;margin:2px 0 0;accent-color:#2563eb}
+.cm-welcome-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.cm-welcome-actions button{border-radius:11px;padding:11px 16px;font-weight:700;cursor:pointer}
+.cm-enter{background:#2563eb;color:white;border:1px solid #3b82f6}
+.cm-enter:disabled{opacity:.4;cursor:not-allowed}
+.cm-secondary{background:#111d30;color:#dbeafe;border:1px solid #334155}
+.cm-credit{font-size:12px;color:#94a3b8;line-height:1.6;margin-top:13px}
+.cm-credit strong{color:#f8fafc}
+@media(max-width:520px){.cm-welcome-hero{padding:20px 18px}.cm-welcome-hero h1{font-size:23px}.cm-welcome-content{padding:15px 17px}.cm-welcome{border-radius:16px}}
+
+</style>
+</head>
+<body>
+<header><span>CampMesh</span><div style="display:flex;align-items:center;gap:8px"><span id="voice-status">Offline voice ready</span><button id="voice-btn" type="button">🎙 Voice</button><span id="status" class="muted"></span></div></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<script src="db.js"></script>
+<script src="firebase-config.js"></script>
+<script src="cloud.js"></script>
+
+<script>
+const $ = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random() * n);
+const main = $('main'), nav = $('nav');
+let timer = null, keyFn = null;
+window.addEventListener('keydown', e => { if (keyFn) keyFn(e); });
+
+// Android supplies genuinely on-device speech recognition. Commands are matched
+// locally; no transcript is uploaded to a server or AI service.
+window.CampMeshVoice = {
+  onStatus(message) { const box = $('voice-status'); if (box) box.textContent = message; },
+  onResult(phrase) {
+    const q = String(phrase || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const routes = [
+      [['home', 'go home', 'open home', 'dashboard'], 'Home'],
+      [['prayer', 'prayer times', 'salah times', 'salat times'], 'Prayer'],
+      [['qibla', 'direction of qibla'], 'Qibla'],
+      [['adhkar', 'dhikr', 'zikr'], 'Adhkar'],
+      [['sos', 'emergency', 'help me'], 'SOS'],
+      [['quran', 'open quran', 'holy quran'], 'Quran'],
+      [['camp brain', 'brain', 'ask camp brain'], 'Camp Brain'],
+      [['expenses', 'camp expenses', 'budget'], 'Expenses'],
+      [['camp help', 'help guide', 'camp guide'], 'Camp Help'],
+      [['moments', 'camp moments', 'photos'], 'Moments'],
+      [['tic tac toe'], 'Tic-Tac-Toe'],
+      [['snake game', 'snake'], 'Snake'],
+      [['camp dash', 'runner game', 'endless runner', 'metro run'], 'Camp Dash'],
+      [['plane game', 'air patrol', 'flight simulator'], 'Air Patrol'],
+      [['car game', 'racing game', 'street racing'], 'Camp Racer'],
+      [['soccer game', 'football game', 'goal rush', 'football challenge'], 'Goal Rush'],
+      [['games', 'open games'], 'Tic-Tac-Toe']
+    ];
+    const brainQuestion = q.match(/^(?:ask camp brain|ask brain|ask|search notes for)\s+(.+)$/);
+    if (brainQuestion) {
+      go('Camp Brain');
+      setTimeout(() => { const field = $('cb-q'); const ask = $('cb-ask'); if (field && ask) { field.value = brainQuestion[1]; ask.click(); } }, 120);
+      this.onStatus('Searching your saved Camp Brain notes offline'); return;
+    }
+    if (q.includes('private chat') || q.includes('nearby chat') || q === 'open chat' || q === 'group chat' || q === 'open group') {
+      if (window.CampMeshNative && window.CampMeshNative.postMessage) window.CampMeshNative.postMessage("openNativeChat");
+      this.onStatus('Opening nearby chat'); return;
+    }
+    if (q.includes('wifi') || q.includes('wi fi') || q.includes('hotspot') || q.includes('qr code')) {
+      if (window.CampMeshNative && window.CampMeshNative.postMessage) window.CampMeshNative.postMessage("openWifiQr");
+      this.onStatus('Opening Wi-Fi QR tools'); return;
+    }
+    const match = routes.find(([phrases]) => phrases.some(p => q === p || q.includes(p)));
+    if (match) { go(match[1]); this.onStatus('Opened ' + match[1]); }
+    else this.onStatus('Heard: ' + phrase + ' — try “open prayer”, “open Qibla”, “open SOS”, “open Quran”, or “open chat”.');
+  }
+};
+$('voice-btn').addEventListener('click', () => {
+  if (window.CampMeshNative && window.CampMeshNative.postMessage) {
+    window.CampMeshNative.postMessage("startVoiceCommand");
+  } else {
+    window.CampMeshVoice.onStatus('Offline voice commands are available in the Android app.');
+  }
+});
+
+const tabs = {
+  Home, Prayer, Qibla, Adhkar, SOS,
+  'Tic-Tac-Toe': ttt, 'Connect Four': c4, '2048': g2048,
+  Snake: snake, Minesweeper: mines, Memory: memory,
+  Sudoku: sudoku, Hangman: hangman, Reversi: reversi, 'Lights Out': lightsOut,
+  Simon: simon, 'Whack-a-Mole': whack, Nim: nim,
+  Expenses: expenses, 'Camp Help': campHelp, Quran: quran,
+  'Penalty Kick': penalty, 'Target Shooter': shooter,
+  Group: cloudTab, 'My Info': myInfo, 'Camp Brain': campBrain, Pong: pong, Catch: catchGame, 'Reaction Test': reaction, 'Color Match': stroop,
+  'Sliding Puzzle': slidePuzzle, Moments: moments,
+  'Camp Dash': campDash, 'Air Patrol': airPatrol, 'Camp Racer': campRacer, 'Goal Rush': goalRush
+};
+
+Object.keys(tabs).forEach(name => {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.onclick = () => go(name);
+  nav.appendChild(b);
+});
+
+function go(name) {
+  clearInterval(timer);
+  keyFn = null;
+  window.removeEventListener('deviceorientation', orient);
+  [...nav.children].forEach(b => b.classList.toggle('on', b.textContent === name));
+  main.innerHTML = '';
+  tabs[name](main);
+}
+
+function Home(el) {
+  el.innerHTML = `<div class="card">
+    <h3>Welcome to CampMesh</h3>
+    <p class="muted">Prayer times, Qibla, dhikr counter, SOS location alert, games, and camp tools.</p>
+    <p class="muted">Nearby phone-to-phone chat works without internet and relays group messages between connected campers. You can also send a private message to one nearby camper, use offline push-to-talk, and navigate by voice on supported Android phones.</p>
+    <p class="muted">Try saying: “open prayer”, “open Qibla”, “open SOS”, “open Quran”, “open chat”, or “ask Camp Brain [your question]”. Camp Brain searches only the notes you have taught it.</p>
+  </div>`;
+}
+
+/* ---------- PRAYER TIMES (NOAA solar method, Muslim World League angles) ---------- */
+function prayerTimes(lat, lon, date, tz) {
+  const rad = Math.PI / 180, deg = 180 / rad;
+  const jd = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12) / 86400000 + 2440587.5;
+  const n = jd - 2451545;
+  const L = ((280.46 + 0.9856474 * n) % 360 + 360) % 360;
+  const g = (((357.528 + 0.9856003 * n) % 360 + 360) % 360) * rad;
+  const lam = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * rad;
+  const eps = (23.439 - 0.0000004 * n) * rad;
+  const decl = Math.asin(Math.sin(eps) * Math.sin(lam));
+  const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)) * deg;
+  let eqt = L - ra;
+  eqt = ((eqt + 540) % 360) - 180;
+  const dhuhr = 12 + tz - lon / 15 - (eqt * 4) / 60;
+  const phi = lat * rad;
+  const H = a => {
+    const c = (Math.sin(a * rad) - Math.sin(phi) * Math.sin(decl)) / (Math.cos(phi) * Math.cos(decl));
+    return Math.acos(Math.max(-1, Math.min(1, c))) * deg / 15;
+  };
+  const asrAlt = Math.atan(1 / (1 + Math.abs(Math.tan(phi - decl)))) * deg;
+  return {
+    Fajr: dhuhr - H(-18),
+    Sunrise: dhuhr - H(-0.833),
+    Dhuhr: dhuhr,
+    Asr: dhuhr + H(asrAlt),
+    Maghrib: dhuhr + H(-0.833),
+    Isha: dhuhr + H(-17)
+  };
+}
+
+function fmt(h) {
+  const total = Math.round(((h % 24) + 24) % 24 * 60);
+  return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+}
+
+function Prayer(el) {
+  el.innerHTML = `<div class="card">
+    <h3>Prayer times</h3>
+    <p id="pl" class="muted">Getting location...</p>
+    <div id="pt"></div>
+    <p class="muted">Calculated with Fajr 18° and Isha 17° (Muslim World League). Confirm with your local mosque, since local practice can differ by a few minutes.</p>
+  </div>`;
+  const show = (lat, lon, label) => {
+    const tz = -new Date().getTimezoneOffset() / 60;
+    const t = prayerTimes(lat, lon, new Date(), tz);
+    $('pl').textContent = label;
+    $('pt').innerHTML = Object.entries(t).map(([k, v]) =>
+      `<div class="row" style="justify-content:space-between"><span>${k}</span><b>${fmt(v)}</b></div>`).join('');
+  };
+  const fallback = () => show(7.3775, 3.9470, 'Location unavailable, showing Ibadan');
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      p => show(p.coords.latitude, p.coords.longitude, 'Your location'),
+      fallback, { timeout: 8000 });
+  } else fallback();
+}
+
+/* ---------- QIBLA ---------- */
+let qiblaDeg = null;
+function qiblaBearing(lat, lon) {
+  const rad = Math.PI / 180;
+  const p1 = lat * rad, p2 = 21.4225 * rad, d = (39.8262 - lon) * rad;
+  const y = Math.sin(d), x = Math.cos(p1) * Math.tan(p2) - Math.sin(p1) * Math.cos(d);
+  return (Math.atan2(y, x) / rad + 360) % 360;
+}
+function orient(e) {
+  if (qiblaDeg === null) return;
+  const heading = e.webkitCompassHeading ?? (e.alpha == null ? 0 : 360 - e.alpha);
+  const arrow = $('arrow');
+  if (arrow) arrow.style.transform = `rotate(${qiblaDeg - heading}deg)`;
+}
+function Qibla(el) {
+  el.innerHTML = `<div class="card">
+    <h3>Qibla</h3>
+    <div id="arrow" style="font-size:72px;text-align:center;transition:transform .2s">⬆️</div>
+    <p id="qt" class="muted">Getting location...</p>
+    <div class="row"><button class="btn blue" id="perm">Enable compass</button></div>
+    <p class="muted">Hold the phone flat and turn until the arrow points up. Budget phone compasses may need calibration: move the phone in a figure-8.</p>
+  </div>`;
+  navigator.geolocation && navigator.geolocation.getCurrentPosition(p => {
+    qiblaDeg = qiblaBearing(p.coords.latitude, p.coords.longitude);
+    $('qt').textContent = `Qibla is ${qiblaDeg.toFixed(0)}° from true north`;
+  }, () => { $('qt').textContent = 'Location is needed to find Qibla.'; });
+  $('perm').onclick = () => {
+    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
+      DeviceOrientationEvent.requestPermission().then(s => {
+        if (s === 'granted') window.addEventListener('deviceorientation', orient);
+      });
+    } else window.addEventListener('deviceorientation', orient);
+  };
+}
+
+/* ---------- ADHKAR COUNTER ---------- */
+function Adhkar(el) {
+  const L = [
+    ['سُبْحَانَ اللهِ', 'Subhanallah', 'Glory be to Allah', 33],
+    ['الْحَمْدُ لِلهِ', 'Alhamdulillah', 'All praise is for Allah', 33],
+    ['اللهُ أَكْبَرُ', 'Allahu Akbar', 'Allah is the Greatest', 34]
+  ];
+  let i = 0, n = 0;
+  el.innerHTML = `<div class="card" style="text-align:center">
+    <p id="ar" style="font-size:28px;margin:6px 0"></p>
+    <p id="en" class="muted"></p>
+    <p id="cn" style="font-size:64px;margin:10px 0;font-weight:700">0</p>
+    <button class="btn blue" id="ct" style="width:100%;padding:24px;font-size:18px">Tap to count</button>
+    <div class="row" style="justify-content:center">
+      <button class="btn" id="nx">Next phrase</button>
+      <button class="btn" id="rs">Reset</button>
+    </div>
+  </div>`;
+  const paint = () => {
+    $('ar').textContent = L[i][0];
+    $('en').textContent = `${L[i][1]} (${L[i][2]}), target ${L[i][3]}`;
+    $('cn').textContent = n;
+  };
+  $('ct').onclick = () => {
+    n++;
+    if (n >= L[i][3]) { n = 0; i = (i + 1) % L.length; if (navigator.vibrate) navigator.vibrate(200); }
+    paint();
+  };
+  $('nx').onclick = () => { i = (i + 1) % L.length; n = 0; paint(); };
+  $('rs').onclick = () => { n = 0; paint(); };
+  paint();
+}
+
+/* ---------- SOS ---------- */
+function SOS(el) {
+  el.innerHTML = `<div class="card">
+    <h3>SOS</h3>
+    <p class="muted">Save one trusted contact's number. SOS opens a text message with your exact map location. Press Send in your messages app.</p>
+    <input id="contact" placeholder="Contact phone number" value="${localStorage.getItem('sosContact') || ''}">
+    <div class="row"><button class="btn" id="save">Save contact</button></div>
+    <div class="row"><button class="btn blue" id="sos" style="width:100%;padding:22px;font-size:20px;background:#dc2626;border-color:#dc2626">SOS: send my location</button></div>
+    <p id="sm" class="muted"></p>
+  </div>`;
+  $('save').onclick = () => {
+    localStorage.setItem('sosContact', $('contact').value.trim());
+    $('sm').textContent = 'Contact saved.';
+  };
+  $('sos').onclick = () => {
+    if (!navigator.geolocation) { $('sm').textContent = 'Location not available on this device.'; return; }
+    $('sm').textContent = 'Getting your location...';
+    navigator.geolocation.getCurrentPosition(p => {
+      if (navigator.vibrate) navigator.vibrate([500, 200, 500]);
+      const to = localStorage.getItem('sosContact') || '';
+      const text = `SOS from CampMesh. I need help. My location: https://maps.google.com/?q=${p.coords.latitude},${p.coords.longitude}`;
+      location.href = `sms:${to}?body=${encodeURIComponent(text)}`;
+    }, () => { $('sm').textContent = 'Turn on location and try again.'; },
+    { enableHighAccuracy: true, timeout: 15000 });
+  };
+}
+
+/* ---------- GAME 1: TIC-TAC-TOE (unbeatable AI) ---------- */
+const WIN_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function tttWinner(b) {
+  for (const [a, c, d] of WIN_LINES) if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
+  return b.includes('') ? null : 'draw';
+}
+function tttBest(b, p) {
+  const w = tttWinner(b);
+  if (w) return { s: w === 'O' ? 1 : w === 'X' ? -1 : 0 };
+  let bs = p === 'O' ? -2 : 2, m = -1;
+  for (let i = 0; i < 9; i++) if (!b[i]) {
+    b[i] = p;
+    const r = tttBest(b, p === 'O' ? 'X' : 'O');
+    b[i] = '';
+    if (p === 'O' ? r.s > bs : r.s < bs) { bs = r.s; m = i; }
+  }
+  return { s: bs, m };
+}
+function ttt(el) {
+  el.innerHTML = `<div class="card">
+    <div class="row"><span id="tm" class="muted"></span></div>
+    <div class="grid" id="tg" style="grid-template-columns:repeat(3,1fr)"></div>
+    <div class="row"><button class="btn blue" id="tr">New game</button></div>
+  </div>`;
+  let b, done;
+  const draw = () => {
+    $('tg').innerHTML = b.map((v, i) => `<div class="cell" data-i="${i}">${v}</div>`).join('');
+  };
+  const msg = t => { $('tm').textContent = t; };
+  const reset = () => { b = Array(9).fill(''); done = false; msg('Your move (X)'); draw(); };
+  $('tg').onclick = e => {
+    const i = e.target.dataset.i;
+    if (done || i === undefined || b[i]) return;
+    b[i] = 'X';
+    let w = tttWinner(b);
+    if (!w) { b[tttBest(b, 'O').m] = 'O'; w = tttWinner(b); }
+    draw();
+    if (w) { done = true; msg(w === 'draw' ? 'Draw' : w === 'X' ? 'You win!' : 'Computer wins'); }
+    else msg('Your move (X)');
+  };
+  $('tr').onclick = reset;
+  reset();
+}
+
+/* ---------- GAME 2: CONNECT FOUR ---------- */
+function c4(el) {
+  const R = 6, C = 7;
+  el.innerHTML = `<div class="card">
+    <div class="row"><span id="cm" class="muted"></span></div>
+    <p class="muted">Tap any square in a column to drop your red disc.</p>
+    <div class="grid" id="cg" style="grid-template-columns:repeat(7,1fr);gap:4px"></div>
+    <div class="row"><button class="btn blue" id="cr">New game</button></div>
+  </div>`;
+  let g, over;
+  const win = p => {
+    const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) for (const [dr, dc] of dirs) {
+      let ok = true;
+      for (let k = 0; k < 4; k++) {
+        const y = r + dr * k, x = c + dc * k;
+        if (y < 0 || x < 0 || y >= R || x >= C || g[y][x] !== p) { ok = false; break; }
+      }
+      if (ok) return true;
+    }
+    return false;
+  };
+  const drop = (c, p) => { for (let r = R - 1; r >= 0; r--) if (!g[r][c]) { g[r][c] = p; return r; } return -1; };
+  const tryMove = (c, p) => {
+    const r = drop(c, p);
+    if (r < 0) return false;
+    const ok = win(p);
+    g[r][c] = 0;
+    return ok;
+  };
+  const order = [3, 2, 4, 1, 5, 0, 6];
+  const aiMove = () => {
+    const valid = order.filter(c => !g[0][c]);
+    for (const c of valid) if (tryMove(c, 2)) return c;
+    for (const c of valid) if (tryMove(c, 1)) return c;
+    return valid[0];
+  };
+  const draw = () => {
+    $('cg').innerHTML = g.flat().map((v, i) => {
+      const bg = v === 1 ? '#ef4444' : v === 2 ? '#facc15' : '#111';
+      return `<div class="cell" data-c="${i % C}" style="aspect-ratio:1;border-radius:50%;background:${bg};border:1px solid #222"></div>`;
+    }).join('');
+  };
+  const msg = t => { $('cm').textContent = t; };
+  const reset = () => {
+    g = Array.from({ length: R }, () => Array(C).fill(0));
+    over = false; draw(); msg('Your turn (red)');
+  };
+  $('cg').onclick = e => {
+    const c = +e.target.dataset.c;
+    if (over || isNaN(c) || g[0][c]) return;
+    drop(c, 1);
+    if (win(1)) { over = true; draw(); msg('You win!'); return; }
+    if (g[0].every(Boolean)) { over = true; draw(); msg('Draw'); return; }
+    const m = aiMove();
+    drop(m, 2);
+    if (win(2)) { over = true; draw(); msg('Computer wins'); return; }
+    if (g[0].every(Boolean)) { over = true; draw(); msg('Draw'); return; }
+    draw(); msg('Your turn (red)');
+  };
+  $('cr').onclick = reset;
+  reset();
+}
+
+/* ---------- GAME 3: 2048 ---------- */
+function g2048(el) {
+  el.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><b>Score <span id="sc">0</span></b><span class="muted">Best <span id="bs"></span></span></div>
+    <div id="bd" class="grid" style="grid-template-columns:repeat(4,1fr);background:#1a1a1a;padding:6px;border-radius:10px"></div>
+    <p class="muted">Swipe on the board or use the arrow buttons.</p>
+    <div class="grid" style="grid-template-columns:repeat(3,64px);justify-content:center">
+      <span></span><button class="btn" data-d="up">▲</button><span></span>
+      <button class="btn" data-d="left">◀</button><button class="btn" data-d="down">▼</button><button class="btn" data-d="right">▶</button>
+    </div>
+    <div class="row"><button class="btn blue" id="nw">New game</button></div>
+  </div>`;
+  let g, score, best = +(localStorage.getItem('best2048') || 0);
+  const slide = line => {
+    const a = line.filter(x => x);
+    const out = []; let sc = 0;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] === a[i + 1]) { out.push(a[i] * 2); sc += a[i] * 2; i++; }
+      else out.push(a[i]);
+    }
+    while (out.length < 4) out.push(0);
+    return { out, sc };
+  };
+  const add = () => {
+    const e = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!g[r][c]) e.push([r, c]);
+    if (!e.length) return;
+    const [r, c] = e[rnd(e.length)];
+    g[r][c] = Math.random() < 0.9 ? 2 : 4;
+  };
+  const canMove = () => {
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      if (!g[r][c]) return true;
+      if (c < 3 && g[r][c] === g[r][c + 1]) return true;
+      if (r < 3 && g[r][c] === g[r + 1][c]) return true;
+    }
+    return false;
+  };
+  const render = () => {
+    $('sc').textContent = score;
+    best = Math.max(best, score);
+    localStorage.setItem('best2048', best);
+    $('bs').textContent = best;
+    $('bd').innerHTML = g.flat().map(v => `<div style="aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:${v > 999 ? 14 : 20}px;background:${v ? `hsl(${Math.log2(v) * 45},65%,40%)` : '#111'}">${v || ''}</div>`).join('');
+  };
+  const move = d => {
+    let changed = false;
+    for (let k = 0; k < 4; k++) {
+      const idx = [0, 1, 2, 3].map(i => {
+        if (d === 'left') return [k, i];
+        if (d === 'right') return [k, 3 - i];
+        if (d === 'up') return [i, k];
+        return [3 - i, k];
+      });
+      const { out, sc } = slide(idx.map(([r, c]) => g[r][c]));
+      out.forEach((v, i) => {
+        const [r, c] = idx[i];
+        if (g[r][c] !== v) changed = true;
+        g[r][c] = v;
+      });
+      score += sc;
+    }
+    if (changed) add();
+    render();
+    if (!canMove()) $('sc').textContent = score + ' (game over)';
+  };
+  const reset = () => {
+    g = Array.from({ length: 4 }, () => Array(4).fill(0));
+    score = 0; add(); add(); render();
+  };
+  const dirs = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  keyFn = e => { if (dirs[e.key]) { e.preventDefault(); move(dirs[e.key]); } };
+  el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => move(b.dataset.d));
+  let sx = 0, sy = 0;
+  $('bd').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  $('bd').addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
+    else move(dy > 0 ? 'down' : 'up');
+  });
+  $('nw').onclick = reset;
+  reset();
+}
+
+/* ---------- GAME 4: SNAKE ---------- */
+function snake(el) {
+  const S = 16;
+  el.innerHTML = `<div class="card">
+    <div class="row"><b>Score <span id="ss">0</span></b></div>
+    <canvas id="cv" width="320" height="320" style="width:100%;max-width:320px;background:#050505;border:1px solid #222;display:block;margin:auto"></canvas>
+    <div class="grid" style="grid-template-columns:repeat(3,64px);justify-content:center;margin-top:10px">
+      <span></span><button class="btn" data-d="0,-1">▲</button><span></span>
+      <button class="btn" data-d="-1,0">◀</button><button class="btn" data-d="0,1">▼</button><button class="btn" data-d="1,0">▶</button>
+    </div>
+    <div class="row"><button class="btn blue" id="sr">Start / Restart</button></div>
+  </div>`;
+  const cv = $('cv'), cx = cv.getContext('2d'), U = 320 / S;
+  let sn = null, dir = { x: 1, y: 0 }, food, score, dead;
+  const place = () => {
+    do {
+      food = { x: rnd(S), y: rnd(S) };
+    } while (sn.some(s => s.x === food.x && s.y === food.y));
+  };
+  const draw = () => {
+    cx.fillStyle = '#050505'; cx.fillRect(0, 0, 320, 320);
+    if (!sn) return;
+    cx.fillStyle = '#22c55e';
+    cx.fillRect(food.x * U + 2, food.y * U + 2, U - 4, U - 4);
+    sn.forEach((s, i) => {
+      cx.fillStyle = i === 0 ? '#22c55e' : '#1e6fff';
+      cx.fillRect(s.x * U + 1, s.y * U + 1, U - 2, U - 2);
+    });
+    if (dead) {
+      cx.fillStyle = 'rgba(0,0,0,.6)'; cx.fillRect(0, 0, 320, 320);
+      cx.fillStyle = '#fff'; cx.font = 'bold 22px system-ui'; cx.textAlign = 'center';
+      cx.fillText('Game over', 160, 160);
+    }
+  };
+  const step = () => {
+    if (dead) return;
+    const h = { x: sn[0].x + dir.x, y: sn[0].y + dir.y };
+    if (h.x < 0 || h.y < 0 || h.x >= S || h.y >= S || sn.some(s => s.x === h.x && s.y === h.y)) {
+      dead = true; clearInterval(timer); draw(); return;
+    }
+    sn.unshift(h);
+    if (h.x === food.x && h.y === food.y) { score++; $('ss').textContent = score; place(); }
+    else sn.pop();
+    draw();
+  };
+  const start = () => {
+    sn = [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }];
+    dir = { x: 1, y: 0 }; score = 0; dead = false;
+    $('ss').textContent = 0;
+    place();
+    clearInterval(timer);
+    timer = setInterval(step, 130);
+    draw();
+  };
+  const turn = (x, y) => {
+    if (!sn || (x === -dir.x && y === -dir.y)) return;
+    dir = { x, y };
+  };
+  el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+    const [x, y] = b.dataset.d.split(',').map(Number);
+    turn(x, y);
+  });
+  const keys = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+  keyFn = e => { if (keys[e.key]) { e.preventDefault(); turn(...keys[e.key]); } };
+  let sx = 0, sy = 0;
+  cv.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  cv.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+    if (Math.abs(dx) > Math.abs(dy)) turn(dx > 0 ? 1 : -1, 0);
+    else turn(0, dy > 0 ? 1 : -1);
+  });
+  $('sr').onclick = start;
+  draw();
+}
+
+/* ---------- GAME 5: MINESWEEPER ---------- */
+function mines(el) {
+  const N = 9, M = 10;
+  el.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><span id="mm" class="muted"></span><button class="btn" id="fm">Flag mode: off</button></div>
+    <div class="grid" id="mg" style="grid-template-columns:repeat(9,1fr);gap:3px"></div>
+    <div class="row"><button class="btn blue" id="mr">New game</button></div>
+  </div>`;
+  let b, rv, fl, over, flagMode = false, started;
+  const planted = () => {};
+  const plant = (sr, sc) => {
+    let k = 0;
+    while (k < M) {
+      const r = rnd(N), c = rnd(N);
+      if (b[r][c] === -1 || (Math.abs(r - sr) <= 1 && Math.abs(c - sc) <= 1)) continue;
+      b[r][c] = -1; k++;
+    }
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      if (b[r][c] === -1) continue;
+      let n = 0;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const y = r + dr, x = c + dc;
+        if (y >= 0 && x >= 0 && y < N && x < N && b[y][x] === -1) n++;
+      }
+      b[r][c] = n;
+    }
+  };
+  const reveal = (r, c) => {
+    if (r < 0 || c < 0 || r >= N || c >= N || rv[r][c] || fl[r][c]) return;
+    rv[r][c] = true;
+    if (b[r][c] === 0) for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) reveal(r + dr, c + dc);
+  };
+  const draw = () => {
+    $('mg').innerHTML = '';
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const d = document.createElement('div');
+      d.className = 'cell';
+      d.dataset.i = r * N + c;
+      d.style.fontSize = '15px';
+      d.style.background = rv[r][c] ? '#1a1a1a' : '#2a2a2a';
+      let txt = '';
+      if (fl[r][c]) txt = '🚩';
+      else if (rv[r][c]) {
+        if (b[r][c] === -1) txt = '💣';
+        else if (b[r][c] > 0) txt = `<span style="color:${['', '#60a5fa', '#22c55e', '#f87171', '#a78bfa'][b[r][c]] || '#fff'}">${b[r][c]}</span>`;
+      }
+      d.innerHTML = txt;
+      $('mg').appendChild(d);
+    }
+  };
+  const reset = () => {
+    b = Array.from({ length: N }, () => Array(N).fill(0));
+    rv = Array.from({ length: N }, () => Array(N).fill(false));
+    fl = Array.from({ length: N }, () => Array(N).fill(false));
+    over = false; started = false;
+    $('mm').textContent = 'Tap a square to start';
+    draw();
+  };
+  $('mg').onclick = e => {
+    const i = e.target.dataset.i;
+    if (over || i === undefined) return;
+    const r = Math.floor(i / N), c = i % N;
+    if (flagMode) { if (!rv[r][c]) fl[r][c] = !fl[r][c]; draw(); return; }
+    if (fl[r][c] || rv[r][c]) return;
+    if (!started) { plant(r, c); started = true; }
+    if (b[r][c] === -1) {
+      over = true;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (b[y][x] === -1) rv[y][x] = true;
+      $('mm').textContent = 'Boom! Game over';
+      draw(); return;
+    }
+    reveal(r, c);
+    let count = 0;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (rv[y][x]) count++;
+    if (count === N * N - M) { over = true; $('mm').textContent = 'You cleared the field!'; }
+    else $('mm').textContent = `Mines: ${M}`;
+    draw();
+  };
+  $('fm').onclick = () => {
+    flagMode = !flagMode;
+    $('fm').textContent = 'Flag mode: ' + (flagMode ? 'on' : 'off');
+  };
+  $('mr').onclick = reset;
+  reset();
+}
+
+/* ---------- GAME 6: MEMORY MATCH ---------- */
+function memory(el) {
+  const E = ['🌙', '⭐', '🕌', '🌴', '🐪', '🍉', '🌿', '🌊'];
+  el.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><b>Moves <span id="mv">0</span></b><span id="mt" class="muted"></span></div>
+    <div class="grid" id="mc" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="row"><button class="btn blue" id="mn">New game</button></div>
+  </div>`;
+  let cards, up, solved, moves, lock;
+  const draw = () => {
+    $('mc').innerHTML = cards.map((v, i) => {
+      const show = up.includes(i) || solved.has(i);
+      return `<div class="cell" data-i="${i}" style="font-size:24px;${solved.has(i) ? 'opacity:.35' : ''}">${show ? v : '?'}</div>`;
+    }).join('');
+  };
+  const reset = () => {
+    cards = [...E, ...E].sort(() => Math.random() - 0.5);
+    up = []; solved = new Set(); moves = 0; lock = false;
+    $('mt').textContent = ''; $('mv').textContent = 0;
+    draw();
+  };
+  $('mc').onclick = e => {
+    const i = +e.target.dataset.i;
+    if (isNaN(i) || lock || up.includes(i) || solved.has(i)) return;
+    up.push(i); draw();
+    if (up.length === 2) {
+      moves++; $('mv').textContent = moves; lock = true;
+      const [a, c] = up;
+      if (cards[a] === cards[c]) {
+        solved.add(a); solved.add(c); up = []; lock = false;
+        if (solved.size === cards.length) $('mt').textContent = 'Solved!';
+        draw();
+      } else {
+        setTimeout(() => { up = []; lock = false; draw(); }, 700);
+      }
+    }
+  };
+  $('mn').onclick = reset;
+  reset();
+}
+/* ---------- GAME 7: SUDOKU ---------- */
+function sudoku(el) {
+  el.innerHTML = `<div class="card">
+    <div class="row"><span id="sdm" class="muted"></span></div>
+    <div class="grid" id="sdg" style="grid-template-columns:repeat(9,1fr);gap:0;background:#333"></div>
+    <div class="grid" id="sdn" style="grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px">
+      <button class="btn" data-n="1">1</button><button class="btn" data-n="2">2</button><button class="btn" data-n="3">3</button><button class="btn" data-n="4">4</button><button class="btn" data-n="5">5</button>
+      <button class="btn" data-n="6">6</button><button class="btn" data-n="7">7</button><button class="btn" data-n="8">8</button><button class="btn" data-n="9">9</button><button class="btn" data-n="0">×</button>
+    </div>
+    <div class="row"><button class="btn blue" id="sdr">New puzzle</button></div>
+  </div>`;
+  let sol, pz, given, sel = -1;
+  const okAt = (g, i, v) => {
+    const r = Math.floor(i / 9), c = i % 9;
+    for (let k = 0; k < 9; k++) {
+      if (g[r * 9 + k] === v && r * 9 + k !== i) return false;
+      if (g[k * 9 + c] === v && k * 9 + c !== i) return false;
+    }
+    const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) {
+      const j = (br + y) * 9 + bc + x;
+      if (j !== i && g[j] === v) return false;
+    }
+    return true;
+  };
+  const fill = g => {
+    const i = g.indexOf(0);
+    if (i < 0) return true;
+    const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+    for (const v of nums) {
+      if (okAt(g, i, v)) { g[i] = v; if (fill(g)) return true; g[i] = 0; }
+    }
+    return false;
+  };
+  const draw = () => {
+    $('sdg').innerHTML = pz.map((v, i) => {
+      const bad = v && v !== sol[i];
+      const color = given[i] ? '#fff' : (bad ? '#f87171' : '#60a5fa');
+      const bottom = (Math.floor(i / 9) % 3 === 2 && i < 72) ? 'border-bottom:2px solid #888;' : 'border-bottom:1px solid #222;';
+      const right = ((i % 9) % 3 === 2 && i % 9 < 8) ? 'border-right:2px solid #888;' : 'border-right:1px solid #222;';
+      const bg = sel === i ? '#1e3a8a' : '#0b0b0b';
+      return `<div data-i="${i}" style="aspect-ratio:1;background:${bg};color:${color};display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;cursor:pointer;${bottom}${right}">${v || ''}</div>`;
+    }).join('');
+    const solved = pz.every((v, i) => v === sol[i]);
+    $('sdm').textContent = solved ? 'Solved. Well done!' : 'Tap a cell, then a number. Red means wrong.';
+  };
+  const reset = () => {
+    sol = Array(81).fill(0);
+    fill(sol);
+    pz = sol.slice();
+    given = pz.map(() => true);
+    let removed = 0;
+    while (removed < 45) {
+      const i = rnd(81);
+      if (pz[i]) { pz[i] = 0; given[i] = false; removed++; }
+    }
+    sel = -1;
+    draw();
+  };
+  $('sdg').onclick = e => {
+    const cell = e.target.closest('[data-i]');
+    if (!cell) return;
+    sel = +cell.dataset.i;
+    draw();
+  };
+  $('sdn').onclick = e => {
+    const btn = e.target.closest('[data-n]');
+    if (!btn || sel < 0 || given[sel]) return;
+    pz[sel] = +btn.dataset.n;
+    draw();
+  };
+  $('sdr').onclick = reset;
+  reset();
+}
+
+/* ---------- GAME 8: HANGMAN ---------- */
+function hangman(el) {
+  const WORDS = ['campfire', 'compass', 'tent', 'river', 'mountain', 'lantern', 'forest', 'blanket',
+    'journey', 'sunrise', 'harvest', 'library', 'kettle', 'horizon', 'firewood', 'gazelle', 'balloon', 'ladder'];
+  el.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><span id="hw" style="font-size:26px;letter-spacing:6px"></span><span id="hl" class="muted"></span></div>
+    <div id="hs" style="font-size:44px;text-align:center"></div>
+    <div id="hk" class="grid" style="grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px"></div>
+    <div class="row"><button class="btn blue" id="hr">New word</button></div>
+  </div>`;
+  const STAGES = ['😄', '🙂', '😐', '😟', '😨', '😰', '💀'];
+  let word, guessed, lives, done;
+  $('hk').innerHTML = 'abcdefghijklmnopqrstuvwxyz'.split('').map(c =>
+    `<button class="btn" data-l="${c}">${c.toUpperCase()}</button>`).join('');
+  const draw = () => {
+    $('hw').textContent = word.split('').map(c => guessed.has(c) ? c.toUpperCase() : '_').join(' ');
+    $('hs').textContent = STAGES[6 - lives];
+    if (done) {
+      const won = word.split('').every(c => guessed.has(c));
+      $('hl').textContent = won ? 'You got it!' : 'The word was ' + word;
+    } else $('hl').textContent = `Lives: ${lives}`;
+  };
+  const guess = l => {
+    if (done || guessed.has(l)) return;
+    guessed.add(l);
+    if (!word.includes(l)) lives--;
+    const won = word.split('').every(c => guessed.has(c));
+    if (won || lives <= 0) done = true;
+    const btn = $('hk').querySelector(`[data-l="${l}"]`);
+    if (btn) btn.disabled = true;
+    draw();
+  };
+  const reset = () => {
+    word = WORDS[rnd(WORDS.length)];
+    guessed = new Set(); lives = 6; done = false;
+    $('hk').querySelectorAll('button').forEach(b => b.disabled = false);
+    draw();
+  };
+  $('hk').onclick = e => {
+    const b = e.target.closest('[data-l]');
+    if (b) guess(b.dataset.l);
+  };
+  keyFn = e => {
+    const k = e.key.toLowerCase();
+    if (/^[a-z]$/.test(k)) guess(k);
+  };
+  $('hr').onclick = reset;
+  reset();
+}
+
+/* ---------- GAME 9: REVERSI (Othello) vs computer ---------- */
+function reversi(el) {
+  const D = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+  const W = [
+    [100,-20,10,5,5,10,-20,100],[-20,-50,-2,-2,-2,-2,-50,-20],[10,-2,-1,-1,-1,-1,-2,10],[5,-2,-1,-1,-1,-1,-2,5],
+    [5,-2,-1,-1,-1,-1,-2,5],[10,-2,-1,-1,-1,-1,-2,10],[-20,-50,-2,-2,-2,-2,-50,-20],[100,-20,10,5,5,10,-20,100]
+  ];
+  el.innerHTML = `<div class="card">
+    <div class="row"><span id="rv" class="muted"></span></div>
+    <div class="grid" id="rg" style="grid-template-columns:repeat(8,1fr);gap:2px;background:#1f5d2a;padding:2px"></div>
+    <p class="muted">You are black. Dots show your legal moves.</p>
+    <div class="row"><button class="btn blue" id="rr">New game</button></div>
+  </div>`;
+  let b;
+  const inside = (y, x) => y >= 0 && x >= 0 && y < 8 && x < 8;
+  const flips = (r, c, p) => {
+    if (b[r][c]) return [];
+    const out = [];
+    for (const [dr, dc] of D) {
+      const line = [];
+      let y = r + dr, x = c + dc;
+      while (inside(y, x) && b[y][x] === -p) { line.push([y, x]); y += dr; x += dc; }
+      if (line.length && inside(y, x) && b[y][x] === p) out.push(...line);
+    }
+    return out;
+  };
+  const moves = p => {
+    const m = [];
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const f = flips(r, c, p);
+      if (f.length) m.push({ r, c, f });
+    }
+    return m;
+  };
+  const play = (m, p) => {
+    b[m.r][m.c] = p;
+    m.f.forEach(([y, x]) => b[y][x] = p);
+  };
+  const aiTurn = () => {
+    const ms = moves(2);
+    if (!ms.length) return false;
+    let best = null, bs = -1e9;
+    ms.forEach(m => {
+      const s = W[m.r][m.c] + m.f.length;
+      if (s > bs) { bs = s; best = m; }
+    });
+    play(best, 2);
+    return true;
+  };
+  const draw = (msg) => {
+    const hints = new Set(moves(1).map(m => m.r * 8 + m.c));
+    $('rg').innerHTML = b.flat().map((v, i) => {
+      const dot = (!v && hints.has(i)) ? '<div style="width:24%;height:24%;border-radius:50%;background:#bbf7d0;opacity:.6"></div>' : '';
+      const disc = v ? `<div style="width:76%;height:76%;border-radius:50%;background:${v === 1 ? '#111' : '#f5f5f5'}"></div>` : dot;
+      return `<div data-i="${i}" style="aspect-ratio:1;background:#24803a;display:flex;align-items:center;justify-content:center;cursor:pointer">${disc}</div>`;
+    }).join('');
+    let a = 0, w = 0;
+    b.flat().forEach(v => { if (v === 1) a++; if (v === 2) w++; });
+    $('rv').textContent = msg || `You ${a} : Computer ${w}`;
+  };
+  const reset = () => {
+    b = Array.from({ length: 8 }, () => Array(8).fill(0));
+    b[3][3] = 2; b[4][4] = 2; b[3][4] = 1; b[4][3] = 1;
+    draw();
+  };
+  $('rg').onclick = e => {
+    const cell = e.target.closest('[data-i]');
+    if (!cell) return;
+    const i = +cell.dataset.i;
+    const m = moves(1).find(x => x.r === Math.floor(i / 8) && x.c === i % 8);
+    if (!m) return;
+    play(m, 1);
+    do { if (!aiTurn()) break; } while (!moves(1).length && moves(2).length);
+    if (!moves(1).length && !moves(2).length) {
+      let a = 0, w = 0;
+      b.flat().forEach(v => { if (v === 1) a++; if (v === 2) w++; });
+      const result = a > w ? 'Game over. You win!' : a < w ? 'Game over. Computer wins.' : 'Game over. Draw.';
+      draw(`${result} You ${a} : Computer ${w}`);
+      return;
+    }
+    if (!moves(1).length) draw('No legal move for you. Computer continues.');
+    else draw();
+  };
+  $('rr').onclick = reset;
+  reset();
+}
+
+/* ---------- GAME 10: LIGHTS OUT ---------- */
+function lightsOut(el) {
+  const N = 5;
+  el.innerHTML = `<div class="card">
+    <div class="row"><span id="lom" class="muted"></span></div>
+    <div class="grid" id="log" style="grid-template-columns:repeat(5,1fr);gap:6px"></div>
+    <div class="row"><button class="btn blue" id="lor">New puzzle</button></div>
+  </div>`;
+  let b;
+  const toggle = (r, c) => {
+    [[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr, dc]) => {
+      const y = r + dr, x = c + dc;
+      if (y >= 0 && x >= 0 && y < N && x < N) b[y][x] ^= 1;
+    });
+  };
+  const draw = () => {
+    $('log').innerHTML = b.flat().map((v, i) =>
+      `<div class="cell" data-i="${i}" style="background:${v ? '#facc15' : '#111'}"></div>`).join('');
+    const on = b.flat().filter(Boolean).length;
+    $('lom').textContent = on ? `Lights on: ${on}` : 'Solved!';
+  };
+  const reset = () => {
+    b = Array.from({ length: N }, () => Array(N).fill(0));
+    for (let k = 0; k < 12; k++) toggle(rnd(N), rnd(N));
+    draw();
+  };
+  $('log').onclick = e => {
+    const cell = e.target.closest('[data-i]');
+    if (!cell || b.flat().every(v => !v)) return;
+    const i = +cell.dataset.i;
+    toggle(Math.floor(i / N), i % N);
+    draw();
+  };
+  $('lor').onclick = reset;
+  reset();
+}
+
+/* ---------- GAME 11: SIMON ---------- */
+function simon(el) {
+  el.innerHTML = `<div class="card">
+    <div class="row"><span id="sim" class="muted"></span></div>
+    <div class="grid" id="sg" style="grid-template-columns:1fr 1fr;gap:10px"></div>
+    <div class="row"><button class="btn blue" id="sir">Start</button></div>
+  </div>`;
+  const COLORS = ['#16a34a', '#dc2626', '#facc15', '#1e6fff'];
+  $('sg').innerHTML = COLORS.map((c, i) =>
+    `<div class="cell" data-p="${i}" style="aspect-ratio:1.6;background:${c};opacity:.45;border-radius:14px"></div>`).join('');
+  let seq = [], inp = [], playing = false;
+  const flash = (i, cb) => {
+    const pad = $('sg').children[i];
+    pad.style.opacity = 1;
+    setTimeout(() => { pad.style.opacity = .45; setTimeout(cb, 250); }, 450);
+  };
+  const playSeq = () => {
+    playing = true;
+    let k = 0;
+    const next = () => {
+      if (k >= seq.length) {
+        playing = false; inp = [];
+        $('sim').textContent = `Round ${seq.length}. Your turn`;
+        return;
+      }
+      flash(seq[k], () => { k++; next(); });
+    };
+    $('sim').textContent = 'Watch...';
+    setTimeout(next, 600);
+  };
+  const newRound = () => { seq.push(rnd(4)); playSeq(); };
+  $('sg').onclick = e => {
+    const p = e.target.closest('[data-p]');
+    if (!p || playing || !seq.length) return;
+    const i = +p.dataset.p;
+    flash(i, () => {});
+    inp.push(i);
+    const k = inp.length - 1;
+    if (inp[k] !== seq[k]) {
+      $('sim').textContent = `Wrong! You reached round ${seq.length - 1}. Press Start.`;
+      seq = []; inp = [];
+      return;
+    }
+    if (inp.length === seq.length) { playing = true; setTimeout(() => { playing = false; newRound(); }, 700); }
+  };
+  $('sir').onclick = () => { seq = []; inp = []; newRound(); };
+  $('sim').textContent = 'Press Start';
+}
+
+/* ---------- GAME 12: WHACK-A-MOLE ---------- */
+function whack(el) {
+  el.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><b>Score <span id="wsc">0</span></b><span id="wt" class="muted">30s</span></div>
+    <div class="grid" id="wg" style="grid-template-columns:repeat(3,1fr)"></div>
+    <div class="row"><button class="btn blue" id="wr">Start</button></div>
+  </div>`;
+  let score = 0, t = 0, mole = -1;
+  const draw = () => {
+    $('wg').innerHTML = Array.from({ length: 9 }, (_, i) =>
+      `<div class="cell" data-i="${i}" style="font-size:36px">${i === mole ? '🐭' : ''}</div>`).join('');
+  };
+  const end = () => {
+    clearInterval(timer);
+    mole = -1;
+    draw();
+    $('wt').textContent = `Final score ${score}`;
+  };
+  $('wg').onclick = e => {
+    const cell = e.target.closest('[data-i]');
+    if (!cell || t <= 0) return;
+    if (+cell.dataset.i === mole) {
+      score++;
+      $('wsc').textContent = score;
+      mole = -1;
+      draw();
+    }
+  };
+  $('wr').onclick = () => {
+    clearInterval(timer);
+    score = 0; t = 300; mole = -1;
+    $('wsc').textContent = 0;
+    draw();
+    timer = setInterval(() => {
+      t--;
+      $('wt').textContent = Math.ceil(t / 10) + 's';
+      if (t <= 0) return end();
+      if (t % 7 === 0) { mole = rnd(9); draw(); }
+    }, 100);
+  };
+  draw();
+}
+
+/* ---------- GAME 13: NIM ---------- */
+function nim(el) {
+  el.innerHTML = `<div class="card">
+    <p id="nm" class="muted">Take any number of objects from one pile. Whoever takes the last object wins.</p>
+    <div id="np"></div>
+    <div class="row"><button class="btn blue" id="nr">New game</button></div>
+  </div>`;
+  let piles;
+  const ai = () => {
+    const x = piles.reduce((a, v) => a ^ v, 0);
+    if (x === 0) {
+      const i = piles.indexOf(Math.max(...piles));
+      piles[i]--;
+      return;
+    }
+    for (let i = 0; i < piles.length; i++) {
+      const target = piles[i] ^ x;
+      if (target < piles[i]) { piles[i] = target; return; }
+    }
+  };
+  const draw = (msg) => {
+    $('np').innerHTML = piles.map((n, i) =>
+      `<div class="row"><span style="min-width:90px">Pile ${i + 1}: ${n}</span>` +
+      Array.from({ length: n }, (_, k) => `<button class="btn" data-p="${i}" data-k="${k + 1}">${k + 1}</button>`).join('') +
+      `</div>`).join('');
+    if (msg) $('nm').textContent = msg;
+  };
+  const reset = () => {
+    piles = [3, 5, 7];
+    draw('Your move. Whoever takes the last object wins.');
+  };
+  $('np').onclick = e => {
+    const btn = e.target.closest('[data-p]');
+    if (!btn) return;
+    piles[+btn.dataset.p] -= +btn.dataset.k;
+    if (piles.every(n => n === 0)) { draw('You took the last object. You win!'); return; }
+    ai();
+    if (piles.every(n => n === 0)) { draw('The computer took the last object. Computer wins.'); return; }
+    draw('Your move.');
+  };
+  $('nr').onclick = reset;
+  reset();
+}
+
+/* ---------- TOOL: SHARED EXPENSES ---------- */
+function expenses(el) {
+  el.innerHTML = `<div class="card">
+    <h3>Shared expenses</h3>
+    <input id="ei" placeholder="What (e.g. water, firewood)">
+    <div class="row"><input id="ea" placeholder="Amount (₦)" inputmode="decimal"><input id="ep" placeholder="Paid by"></div>
+    <div class="row"><button class="btn blue" id="eadd">Add</button><button class="btn" id="eclr">Clear all</button></div>
+    <div id="el" class="muted"></div>
+    <h4 id="etot"></h4>
+    <div id="esplit" class="muted"></div>
+    <p class="muted">The split divides the total equally among everyone who paid, then shows who owes and who gets money back.</p>
+  </div>`;
+  const load = () => JSON.parse(localStorage.getItem('expenses') || '[]');
+  const save = a => localStorage.setItem('expenses', JSON.stringify(a));
+  const render = () => {
+    const a = load();
+    const total = a.reduce((s, x) => s + x.amount, 0);
+    $('el').innerHTML = a.map(x =>
+      `<div class="row" style="justify-content:space-between"><span>${x.what} (${x.who})</span><b>₦${x.amount.toLocaleString()}</b></div>`).join('')
+      || 'No expenses yet.';
+    $('etot').textContent = `Total: ₦${total.toLocaleString()}`;
+    const people = {};
+    a.forEach(x => people[x.who] = (people[x.who] || 0) + x.amount);
+    const names = Object.keys(people);
+    if (!names.length) { $('esplit').textContent = ''; return; }
+    const share = total / names.length;
+    $('esplit').innerHTML = names.map(n => {
+      const diff = share - people[n];
+      const note = diff > 0 ? `owes ₦${Math.round(diff).toLocaleString()}` : `gets back ₦${Math.round(-diff).toLocaleString()}`;
+      return `${n} paid ₦${people[n].toLocaleString()} and ${note}`;
+    }).join('<br>');
+  };
+  $('eadd').onclick = () => {
+    const what = $('ei').value.trim(), amount = parseFloat($('ea').value), who = $('ep').value.trim();
+    if (!what || !(amount > 0) || !who) return;
+    const a = load();
+    a.push({ what, amount, who });
+    save(a);
+    $('ei').value = ''; $('ea').value = ''; $('ep').value = '';
+    render();
+  };
+  $('eclr').onclick = () => {
+    if (confirm('Clear all expenses?')) { save([]); render(); }
+  };
+  render();
+}
+
+/* ---------- TOOL: CAMP HELP ---------- */
+function campHelp(el) {
+  const T = [
+    [['burn'], 'Cool the burn under cool (not icy) running water for 20 minutes. Do not use butter or toothpaste. Cover loosely with a clean cloth. Get medical care for large, deep, or face and hand burns.'],
+    [['cut', 'bleed', 'wound'], 'Press a clean cloth firmly on the wound until bleeding slows. Rinse with clean water and cover it. Get help if bleeding will not stop, the cut is deep, or it looks dirty.'],
+    [['snake', 'bite', 'bitten'], 'Keep the person calm and still. Keep the bitten limb still and at about heart level. Do not cut the wound, suck it, or apply a tight tie. Get to a hospital immediately.'],
+    [['faint', 'dizzy', 'heat'], 'Move to shade, lie down with legs raised, and sip water slowly. Cool the body with wet cloths. If the person is confused or does not improve, get help urgently.'],
+    [['fever', 'malaria'], 'Rest and drink plenty of fluids. Get medical help if the fever is high, lasts more than a day, or comes with confusion, vomiting, or a rash. Malaria needs a test.'],
+    [['chest', 'breath'], 'Trouble breathing or chest pain is an emergency. Sit upright, stay calm, and get medical help now.'],
+    [['lost'], 'Stay where you are if it is safe. Use SOS to share your location. Use a whistle or loud noise in threes to signal.'],
+    [['water', 'drink'], 'Boil water for at least one minute, or filter it or use purification tablets, before drinking from a stream or unknown source.'],
+    [['knot', 'rope'], 'A bowline makes a fixed loop that is easy to untie. A clove hitch fastens a rope to a post. A reef knot joins two ropes of equal thickness.']
+  ];
+  el.innerHTML = `<div class="card">
+    <h3>Camp help</h3>
+    <p class="muted">Quick first-aid and survival basics. This is not a substitute for a doctor. In an emergency call 112 or go to the nearest hospital.</p>
+    <input id="hq" placeholder="Type a problem, e.g. burn, snake, water">
+    <div class="row"><button class="btn blue" id="ha">Get help</button></div>
+    <p id="ho"></p>
+  </div>`;
+  $('ha').onclick = () => {
+    const q = $('hq').value.toLowerCase();
+    const hit = T.find(([keys]) => keys.some(k => q.includes(k)));
+    $('ho').textContent = hit ? hit[1] : 'No match. Try: burn, cut, snake, heat, fever, chest, lost, water, knot. For emergencies call 112.';
+  };
+}
+/* ---------- QURAN: all 114 surahs, verse by verse (Mishary Alafasy, 128 kbps) ---------- */
+// Source: https://everyayah.com. Check the site's terms before publishing the app.
+const RECITER_BASE = 'https://everyayah.com/data/Alafasy_128kbps/';
+// name:verse count, for surahs 1 to 114 in order
+const SURAH_DATA = 'Al-Fatiha:7|Al-Baqarah:286|Aal-Imran:200|An-Nisa:176|Al-Ma\'idah:120|Al-An\'am:165|Al-A\'raf:206|Al-Anfal:75|At-Tawbah:129|Yunus:109|Hud:123|Yusuf:111|Ar-Ra\'d:43|Ibrahim:52|Al-Hijr:99|An-Nahl:128|Al-Isra:111|Al-Kahf:110|Maryam:98|Ta-Ha:135|Al-Anbiya:112|Al-Hajj:78|Al-Mu\'minun:118|An-Nur:64|Al-Furqan:77|Ash-Shu\'ara:227|An-Naml:93|Al-Qasas:88|Al-Ankabut:69|Ar-Rum:60|Luqman:34|As-Sajdah:30|Al-Ahzab:73|Saba:54|Fatir:45|Ya-Sin:83|As-Saffat:182|Sad:88|Az-Zumar:75|Ghafir:85|Fussilat:54|Ash-Shura:53|Az-Zukhruf:89|Ad-Dukhan:59|Al-Jathiyah:37|Al-Ahqaf:35|Muhammad:38|Al-Fath:29|Al-Hujurat:18|Qaf:45|Adh-Dhariyat:60|At-Tur:49|An-Najm:62|Al-Qamar:55|Ar-Rahman:78|Al-Waqi\'ah:96|Al-Hadid:29|Al-Mujadila:22|Al-Hashr:24|Al-Mumtahanah:13|As-Saff:14|Al-Jumu\'ah:11|Al-Munafiqun:11|At-Taghabun:18|At-Talaq:12|At-Tahrim:12|Al-Mulk:30|Al-Qalam:52|Al-Haqqah:52|Al-Ma\'arij:44|Nuh:28|Al-Jinn:28|Al-Muzzammil:20|Al-Muddaththir:56|Al-Qiyamah:40|Al-Insan:31|Al-Mursalat:50|An-Naba:40|An-Nazi\'at:46|Abasa:42|At-Takwir:29|Al-Infitar:19|Al-Mutaffifin:36|Al-Inshiqaq:25|Al-Buruj:22|At-Tariq:17|Al-A\'la:19|Al-Ghashiyah:26|Al-Fajr:30|Al-Balad:20|Ash-Shams:15|Al-Layl:21|Ad-Duha:11|Ash-Sharh:8|At-Tin:8|Al-Alaq:19|Al-Qadr:5|Al-Bayyinah:8|Az-Zalzalah:8|Al-Adiyat:11|Al-Qari\'ah:11|At-Takathur:8|Al-Asr:3|Al-Humazah:9|Al-Fil:5|Quraysh:4|Al-Ma\'un:7|Al-Kawthar:3|Al-Kafirun:6|An-Nasr:3|Al-Masad:5|Al-Ikhlas:4|Al-Falaq:5|An-Nas:6';
+const SURAHS = SURAH_DATA.split('|').map((x, i) => {
+  const [name, verses] = x.split(':');
+  return { n: i + 1, name, verses: +verses };
+});
+const TOTAL_VERSES = SURAHS.reduce((a, s) => a + s.verses, 0);
+
+function quran(el) {
+  el.innerHTML = `<div class="card">
+    <h3>Quran</h3>
+    <select id="qsel" style="width:100%;padding:10px;background:#111;color:#fff;border:1px solid #333;border-radius:8px;font-size:16px">
+      ${SURAHS.map(s => `<option value="${s.n}">${s.n}. ${s.name} (${s.verses} verses)</option>`).join('')}
+    </select>
+    <h4 id="qname" style="margin:10px 0 4px"></h4>
+    <audio id="qaudio" controls style="width:100%"></audio>
+    <div class="row">
+      <button class="btn" id="qdl">Download this surah</button>
+      <button class="btn" id="qall">Download all 114</button>
+    </div>
+    <div id="qst" class="muted"></div>
+    <p class="muted">The full Quran is ${TOTAL_VERSES} verse files and needs a lot of storage. Check free space first. Downloads resume if they stop, and downloaded verses play without internet.</p>
+  </div>`;
+  const dbReady = new Promise((res, rej) => {
+    const r = indexedDB.open('campmesh-quran', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('audio');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  const dbGet = async k => {
+    const db = await dbReady;
+    return new Promise((res, rej) => {
+      const q = db.transaction('audio').objectStore('audio').get(k);
+      q.onsuccess = () => res(q.result);
+      q.onerror = () => rej(q.error);
+    });
+  };
+  const dbPut = async (k, v) => {
+    const db = await dbReady;
+    return new Promise((res, rej) => {
+      const tx = db.transaction('audio', 'readwrite');
+      tx.objectStore('audio').put(v, k);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  };
+  const verseUrl = (s, a) => RECITER_BASE + String(s).padStart(3, '0') + String(a).padStart(3, '0') + '.mp3';
+  let current = 1, idx = 0;
+  const playVerse = async () => {
+    const s = SURAHS[current - 1], a = idx + 1;
+    $('qst').textContent = `${s.name}, verse ${a} of ${s.verses}`;
+    let src = verseUrl(s.n, a);
+    try {
+      const blob = await dbGet(`${s.n}:${a}`);
+      if (blob) src = URL.createObjectURL(blob);
+    } catch (e) {}
+    $('qaudio').src = src;
+    $('qaudio').play().catch(() => {});
+  };
+  $('qaudio').onended = () => {
+    idx++;
+    if (idx < SURAHS[current - 1].verses) playVerse();
+    else $('qst').textContent = 'Finished. Choose another surah to listen.';
+  };
+  $('qaudio').onerror = () => {
+    $('qst').textContent = 'Could not play this verse. Check the internet connection, or download the surah first.';
+  };
+  $('qsel').onchange = e => {
+    current = +e.target.value;
+    idx = 0;
+    $('qname').textContent = SURAHS[current - 1].name;
+    playVerse();
+  };
+  // Downloads one surah. Verses already saved are skipped, so an interrupted download resumes.
+  const downloadSurah = async n => {
+    const s = SURAHS[n - 1];
+    for (let a = 1; a <= s.verses; a++) {
+      const key = `${s.n}:${a}`;
+      if (await dbGet(key)) continue;
+      $('qst').textContent = `Downloading ${s.n}. ${s.name}: verse ${a} of ${s.verses}`;
+      const r = await fetch(verseUrl(s.n, a));
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      await dbPut(key, await r.blob());
+    }
+  };
+  const run = async (list) => {
+    try {
+      for (const n of list) {
+        await downloadSurah(n);
+        $('qst').textContent = `${SURAHS[n - 1].name} saved for offline listening.`;
+      }
+      if (list.length > 1) $('qst').textContent = 'All 114 surahs saved. They play offline.';
+    } catch (e) {
+      $('qst').textContent = 'Stopped. Check the connection and tap download again. Saved verses are kept.';
+    }
+  };
+  $('qdl').onclick = () => run([current]);
+  $('qall').onclick = () => {
+    if (confirm(`Download all 114 surahs, ${TOTAL_VERSES} files? This can use a lot of storage.`)) {
+      run(SURAHS.map(s => s.n));
+    }
+  };
+  $('qname').textContent = SURAHS[0].name;
+}
+
+
+/* ---------- CAMP ARCADE: original offline mini-games ---------- */
+function arcadeFrame(el, title, help, controls, drawFrame, tickFrame, setup) {
+  el.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><b>${title}</b><b>Score <span id="arc-score">0</span></b></div>
+    <canvas id="arc-canvas" width="360" height="480" style="width:100%;max-width:360px;display:block;margin:auto;background:#101827;border-radius:12px;touch-action:none"></canvas>
+    <p class="muted" id="arc-msg">${help}</p>
+    <div class="row" style="justify-content:center;gap:10px">${controls}</div>
+    <div class="row"><button class="btn blue" id="arc-start">Start / Restart</button></div>
+  </div>`;
+  const cv=$('arc-canvas'), cx=cv.getContext('2d');
+  let score=0, running=false, ended=false, state=setup();
+  const scoreEl=$('arc-score'), msg=$('arc-msg');
+  const paint=()=>drawFrame(cx,state,score,running,ended);
+  const stop=()=>{running=false;clearInterval(timer);paint();};
+  const finish=(message)=>{ended=true;stop();msg.textContent=message+' Final score: '+score+'. Tap Start / Restart to play again.';};
+  const start=()=>{clearInterval(timer);state=setup();score=0;running=true;ended=false;scoreEl.textContent='0';msg.textContent=help;paint();timer=setInterval(()=>{if(!running)return;const result=tickFrame(state);if(result&&result.score)score+=result.score;if(result&&result.end){finish(result.end);return;}scoreEl.textContent=score;paint();},45);};
+  $('arc-start').onclick=start;
+  controls && el.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{if(running)state.move(b.dataset.move);});
+  cv.addEventListener('pointerdown',e=>{if(running&&state.tap){const r=cv.getBoundingClientRect();state.tap((e.clientX-r.left)*360/r.width,(e.clientY-r.top)*480/r.height);}});
+  keyFn=(e)=>{if(!running)return;const k=e.key.toLowerCase();if(['arrowleft','a'].includes(k))state.move&&state.move('left');if(['arrowright','d'].includes(k))state.move&&state.move('right');if(['arrowup','w',' '].includes(k))state.move&&state.move('up');if(['arrowdown','s'].includes(k))state.move&&state.move('down');};
+  paint();
+}
+function drawRoadScene(c, horizon=150) {
+  const sky=c.createLinearGradient(0,0,0,horizon+40); sky.addColorStop(0,'#7db9df'); sky.addColorStop(1,'#e8d4a5');
+  c.fillStyle=sky;c.fillRect(0,0,360,480);
+  c.fillStyle='#617b58';c.beginPath();c.moveTo(0,horizon+30);c.lineTo(95,horizon-15);c.lineTo(265,horizon-15);c.lineTo(360,horizon+30);c.lineTo(360,480);c.lineTo(0,480);c.fill();
+  c.fillStyle='#343a40';c.beginPath();c.moveTo(150,horizon);c.lineTo(210,horizon);c.lineTo(350,480);c.lineTo(10,480);c.closePath();c.fill();
+  c.strokeStyle='#f7f0d5';c.lineWidth=3;c.beginPath();c.moveTo(150,horizon);c.lineTo(28,480);c.moveTo(210,horizon);c.lineTo(332,480);c.stroke();
+  c.strokeStyle='#f8d66d';c.lineWidth=2;c.setLineDash([24,22]);c.beginPath();c.moveTo(180,horizon);c.lineTo(180,480);c.stroke();c.setLineDash([]);
+  for(let i=0;i<5;i++){let y=horizon+45+i*64;c.fillStyle='rgba(255,255,255,.10)';c.fillRect(0,y,360,2);}
+}
+function drawCar(c,x,y,color,scale=1){c.save();c.translate(x,y);c.scale(scale,scale);c.fillStyle='#111827';c.fillRect(-24,8,8,22);c.fillRect(16,8,8,22);c.fillStyle=color;c.beginPath();c.roundRect(-21,-20,42,54,8);c.fill();c.fillStyle='#b9d5e5';c.beginPath();c.moveTo(-14,-13);c.lineTo(14,-13);c.lineTo(18,2);c.lineTo(-18,2);c.closePath();c.fill();c.fillStyle='#fef3c7';c.fillRect(-17,25,8,4);c.fillRect(9,25,8,4);c.restore();}
+function campDash(el){
+  const controls='<button class="btn" data-move="left">◀</button><button class="btn" data-move="up">JUMP</button><button class="btn" data-move="right">▶</button>';
+  arcadeFrame(el,'Metro Run','Endless urban sprint. Dodge barriers, pass traffic and collect tokens. Use arrow keys or touch controls.',controls,
+    (c,s)=>{drawRoadScene(c,142);c.fillStyle='#263b31';for(let i=0;i<7;i++){let x=i*58-12;c.fillRect(x,115,32,35);c.fillStyle='#d9c7a2';c.fillRect(x+5,122,6,8);c.fillRect(x+18,122,6,8);c.fillStyle='#263b31';}
+      s.obs.forEach(o=>{let x=180+(o.lane-1)*76,scale=.35+o.y/650;c.save();c.translate(x,o.y);c.scale(scale,scale);if(o.coin){c.fillStyle='#e6b84a';c.beginPath();c.arc(0,0,13,0,Math.PI*2);c.fill();c.strokeStyle='#fff1a8';c.lineWidth=3;c.stroke();}else{c.fillStyle='#f2a65a';c.fillRect(-18,-18,36,38);c.fillStyle='#4b5563';c.fillRect(-22,15,44,6);c.fillStyle='#fff';c.fillRect(-12,-10,24,5);}c.restore();});
+      const px=180+(s.lane-1)*76;c.save();c.translate(px,390-(s.jump?36:0));c.fillStyle='#17202a';c.beginPath();c.ellipse(0,48,17,5,0,0,7);c.fill();c.fillStyle='#243b53';c.fillRect(-12,5,24,33);c.fillStyle='#c58c67';c.beginPath();c.arc(0,-5,11,0,7);c.fill();c.fillStyle='#111827';c.fillRect(-11,-17,22,7);c.fillStyle='#e5e7eb';c.fillRect(-13,35,9,13);c.fillRect(4,35,9,13);c.restore();
+      c.fillStyle='#fff';c.font='bold 13px sans-serif';c.fillText('CITY SPRINT',12,24);},
+    s=>{s.obs.forEach(o=>o.y+=s.speed);if(Math.random()<.04)s.obs.push({lane:Math.floor(Math.random()*3),y:-30,coin:Math.random()<.28});let add=0;s.obs=s.obs.filter(o=>{if(o.y>365&&o.y<445&&o.lane===s.lane){if(o.coin){add+=5;return false;}return true;}return o.y<500;});s.speed=Math.min(8,s.speed+.006);s.jump=Math.max(0,s.jump-1);if(s.obs.some(o=>!o.coin&&o.lane===s.lane&&o.y>350&&o.y<430&&!s.jump))return {end:'Collision. Run ended.'};return {score:add+1};},
+    ()=>({lane:1,obs:[],speed:3,jump:0,move(d){if(d==='left')this.lane=Math.max(0,this.lane-1);if(d==='right')this.lane=Math.min(2,this.lane+1);if(d==='up')this.jump=9;}}));
+}
+function airPatrol(el){
+  const controls='<button class="btn" data-move="left">◀</button><button class="btn" data-move="up">▲</button><button class="btn" data-move="down">▼</button><button class="btn" data-move="right">▶</button>';
+  arcadeFrame(el,'Flight Operations','Pilot through changing weather. Avoid aircraft and storm cells; collect fuel. Use arrows or touch controls.',controls,
+    (c,s)=>{let sky=c.createLinearGradient(0,0,0,480);sky.addColorStop(0,'#1e4d72');sky.addColorStop(.55,'#7eb7d2');sky.addColorStop(1,'#e2d0a4');c.fillStyle=sky;c.fillRect(0,0,360,480);c.fillStyle='#496b59';c.beginPath();c.moveTo(0,350);c.lineTo(80,285);c.lineTo(145,345);c.lineTo(230,270);c.lineTo(360,340);c.lineTo(360,480);c.lineTo(0,480);c.fill();
+      s.clouds.forEach(o=>{c.save();c.translate(o.x,o.y);c.fillStyle=o.fuel?'#e8b84a':'rgba(245,249,252,.88)';c.beginPath();c.ellipse(0,0,o.r*1.35,o.r*.72,0,0,7);c.ellipse(-o.r*.55,-o.r*.25,o.r*.65,o.r*.58,0,0,7);c.ellipse(o.r*.55,-o.r*.2,o.r*.7,o.r*.6,0,0,7);c.fill();c.restore();});
+      c.save();c.translate(s.x,405);c.fillStyle='#273746';c.beginPath();c.moveTo(0,-30);c.lineTo(10,-3);c.lineTo(47,14);c.lineTo(47,22);c.lineTo(9,15);c.lineTo(5,30);c.lineTo(18,36);c.lineTo(18,41);c.lineTo(0,36);c.lineTo(-18,41);c.lineTo(-18,36);c.lineTo(-5,30);c.lineTo(-9,15);c.lineTo(-47,22);c.lineTo(-47,14);c.lineTo(-10,-3);c.closePath();c.fill();c.fillStyle='#9ec6d9';c.beginPath();c.ellipse(0,-9,5,12,0,0,7);c.fill();c.restore();
+      c.fillStyle='#fff';c.font='bold 13px sans-serif';c.fillText('FLIGHT OPS  •  ALT '+Math.round(s.alt),12,24);},
+    s=>{s.clouds.forEach(o=>o.y+=s.speed);if(Math.random()<.03)s.clouds.push({x:25+Math.random()*310,y:-30,r:14+Math.random()*18,fuel:Math.random()<.22});let gain=0;s.clouds=s.clouds.filter(o=>{if(Math.abs(o.x-s.x)<o.r+18&&Math.abs(o.y-405)<o.r+20){if(o.fuel){gain+=10;return false;}s.hit=true;}return o.y<510;});if(s.hit)return {end:'Aircraft impact. Mission failed.'};s.speed=Math.min(7,s.speed+.003);s.alt=Math.max(800,Math.min(4200,s.alt+(Math.random()-.48)*35));return {score:1+gain};},
+    ()=>({x:180,clouds:[],speed:2.5,hit:false,alt:2400,move(d){if(d==='left')this.x=Math.max(35,this.x-18);if(d==='right')this.x=Math.min(325,this.x+18);if(d==='up')this.speed=Math.max(2,this.speed-.2);if(d==='down')this.speed=Math.min(7,this.speed+.2);}}));
+}
+function campRacer(el){
+  const controls='<button class="btn" data-move="left">◀ LEFT</button><button class="btn" data-move="right">RIGHT ▶</button>';
+  arcadeFrame(el,'Street Racing','High-speed traffic run. Avoid collisions and keep your line. Use left/right controls.',controls,
+    (c,s)=>{drawRoadScene(c,125);c.fillStyle='#cbd5e1';c.fillRect(0,120,360,5);s.cars.forEach(o=>{let x=180+(o.lane-1)*78;drawCar(c,x,o.y,'#c94c3b',.45+o.y/900);});drawCar(c,180+(s.lane-1)*78,385,'#1769aa',.95);c.fillStyle='rgba(0,0,0,.45)';c.fillRect(10,10,110,32);c.fillStyle='#fff';c.font='bold 13px sans-serif';c.fillText('SPEED '+Math.round(s.speed*28)+' km/h',18,31);},
+    s=>{s.cars.forEach(o=>o.y+=s.speed);if(Math.random()<.035)s.cars.push({lane:Math.floor(Math.random()*3),y:-75});if(s.cars.some(o=>o.lane===s.lane&&o.y>330&&o.y<445))return {end:'Vehicle collision. Race over.'};s.cars=s.cars.filter(o=>o.y<510);s.speed=Math.min(9,s.speed+.008);return {score:1};},
+    ()=>({lane:1,cars:[],speed:3,move(d){if(d==='left')this.lane=Math.max(0,this.lane-1);if(d==='right')this.lane=Math.min(2,this.lane+1);}}));
+}
+function goalRush(el){
+  const controls='<button class="btn" data-move="left">◀</button><button class="btn" data-move="up">SHOOT</button><button class="btn" data-move="right">▶</button>';
+  arcadeFrame(el,'Football Challenge','Penalty shootout. Aim across the goal and beat the goalkeeper. Tap SHOOT when ready.',controls,
+    (c,s)=>{let g=c.createLinearGradient(0,0,0,480);g.addColorStop(0,'#1f6a3c');g.addColorStop(1,'#0b4829');c.fillStyle=g;c.fillRect(0,0,360,480);c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=2;c.strokeRect(18,18,324,444);c.beginPath();c.moveTo(18,240);c.lineTo(342,240);c.stroke();c.beginPath();c.arc(180,240,43,0,7);c.stroke();
+      c.fillStyle='rgba(255,255,255,.15)';for(let y=20;y<460;y+=44)for(let x=20;x<340;x+=44)if((x+y)%2<40)c.fillRect(x,y,22,22);
+      c.strokeStyle='#fff';c.lineWidth=4;c.strokeRect(100,22,160,58);c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=1;for(let x=110;x<260;x+=15){c.beginPath();c.moveTo(x,22);c.lineTo(x,80);c.stroke();}for(let y=32;y<80;y+=12){c.beginPath();c.moveTo(100,y);c.lineTo(260,y);c.stroke();}
+      c.fillStyle='#f5f5f4';c.fillRect(s.keeper,27,42,13);c.fillStyle='#e0a06c';c.beginPath();c.arc(s.keeper+21,18,8,0,7);c.fill();c.fillStyle='#111827';c.fillRect(s.keeper+5,40,8,17);c.fillRect(s.keeper+28,40,8,17);
+      c.fillStyle='#f8fafc';c.beginPath();c.arc(s.ballX,s.ballY,9,0,7);c.fill();c.strokeStyle='#111827';c.lineWidth=1;c.beginPath();c.moveTo(s.ballX-6,s.ballY-5);c.lineTo(s.ballX+5,s.ballY+6);c.moveTo(s.ballX+5,s.ballY-5);c.lineTo(s.ballX-5,s.ballY+5);c.stroke();
+      c.fillStyle='#fff';c.font='bold 14px sans-serif';c.fillText('GOALS '+s.goals+'   SAVES '+s.saved,12,470);},
+    s=>{s.keeper=105+Math.abs(Math.sin(Date.now()/430))*105;if(s.shoot){s.shoot--;if(s.shoot===0){if(Math.abs(s.ballX-s.keeper-21)>31)s.goals++;else s.saved++;s.ballX=180;s.ballY=390;}}return {score:1};},
+    ()=>({ballX:180,ballY:390,keeper:150,goals:0,saved:0,shoot:0,move(d){if(d==='left')this.ballX=Math.max(115,this.ballX-18);if(d==='right')this.ballX=Math.min(245,this.ballX+18);if(d==='up'&&!this.shoot){this.ballY=60;this.shoot=8;}}}));
+}
+
+/* ---------- ORIGINAL GAME: PENALTY KICK ---------- */
+function penalty(el) {
+  el.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><b>Goals <span id="pg">0</span></b><span id="pk" class="muted">Kick 1 of 5</span></div>
+    <canvas id="pc" width="320" height="220" style="width:100%;max-width:320px;display:block;margin:auto;border-radius:8px"></canvas>
+    <p id="pm" class="muted">Tap inside the goal to shoot. The keeper guesses a side.</p>
+    <div class="row"><button class="btn blue" id="pr">New game</button></div>
+  </div>`;
+  const cv = $('pc'), cx = cv.getContext('2d');
+  const G = { x: 50, y: 30, w: 220, h: 100 };
+  const S = { x: 160, y: 200 };
+  let goals = 0, kick = 0, busy = false, keeper = 1, ball = null;
+  const draw = () => {
+    cx.fillStyle = '#0f3d1f'; cx.fillRect(0, 0, 320, 220);
+    cx.strokeStyle = '#fff'; cx.lineWidth = 3; cx.strokeRect(G.x, G.y, G.w, G.h);
+    const zw = G.w / 3;
+    cx.fillStyle = '#f59e0b';
+    cx.fillRect(G.x + keeper * zw + zw / 2 - 14, G.y + G.h - 46, 28, 46);
+    cx.fillStyle = '#fff';
+    cx.beginPath();
+    cx.arc(ball ? ball.x : S.x, ball ? ball.y : S.y, 7, 0, Math.PI * 2);
+    cx.fill();
+  };
+  const shoot = (tx, ty) => {
+    busy = true;
+    const zone = Math.min(2, Math.floor((tx - G.x) / (G.w / 3)));
+    keeper = Math.floor(Math.random() * 3);
+    let f = 0;
+    clearInterval(timer);
+    timer = setInterval(() => {
+      f++;
+      ball = { x: S.x + (tx - S.x) * f / 20, y: S.y + (ty - S.y) * f / 20 };
+      draw();
+      if (f < 20) return;
+      clearInterval(timer);
+      const saved = zone === keeper && Math.random() < 0.7;
+      if (!saved) goals++;
+      $('pg').textContent = goals;
+      $('pm').textContent = saved ? 'Saved by the keeper!' : 'GOAL!';
+      kick++;
+      setTimeout(() => {
+        if (!$('pc')) return;
+        ball = null; busy = false;
+        if (kick >= 5) {
+          $('pk').textContent = 'Full time';
+          $('pm').textContent = `You scored ${goals} out of 5. Tap New game to play again.`;
+          draw();
+        } else {
+          $('pk').textContent = `Kick ${kick + 1} of 5`;
+          keeper = 1;
+          draw();
+        }
+      }, 900);
+    }, 30);
+  };
+  cv.onclick = e => {
+    if (busy || kick >= 5) return;
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) * 320 / r.width;
+    const y = (e.clientY - r.top) * 220 / r.height;
+    if (x < G.x || x > G.x + G.w || y < G.y || y > G.y + G.h) {
+      $('pm').textContent = 'Aim inside the goal.';
+      return;
+    }
+    shoot(x, y);
+  };
+  $('pr').onclick = () => {
+    clearInterval(timer);
+    goals = 0; kick = 0; busy = false; ball = null; keeper = 1;
+    $('pg').textContent = 0;
+    $('pk').textContent = 'Kick 1 of 5';
+    $('pm').textContent = 'Tap inside the goal to shoot. The keeper guesses a side.';
+    draw();
+  };
+  draw();
+}
+
+/* ---------- ORIGINAL GAME: TARGET SHOOTER ---------- */
+function shooter(el) {
+  el.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><b>Score <span id="ts">0</span></b><span id="tt" class="muted">30s</span></div>
+    <canvas id="tc" width="320" height="260" style="width:100%;max-width:320px;display:block;margin:auto;border-radius:8px"></canvas>
+    <p class="muted">Tap the targets as they cross the screen. Each hit scores 10.</p>
+    <div class="row"><button class="btn blue" id="tr">Start</button></div>
+  </div>`;
+  const cv = $('tc'), cx = cv.getContext('2d');
+  let targets = [], score = 0, ticks = 0, hit = null, running = false;
+  const spawn = () => {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    targets.push({ x: dir > 0 ? -20 : 340, y: 50 + Math.random() * 170, vx: dir * (1.2 + Math.random() * 2), r: 14 + rnd(8) });
+  };
+  const draw = () => {
+    cx.fillStyle = '#0b1a2e'; cx.fillRect(0, 0, 320, 260);
+    targets.forEach(t => {
+      cx.fillStyle = '#dc2626';
+      cx.beginPath(); cx.arc(t.x, t.y, t.r, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = '#fff';
+      cx.beginPath(); cx.arc(t.x, t.y, t.r * 0.5, 0, Math.PI * 2); cx.fill();
+    });
+    if (hit) {
+      cx.strokeStyle = '#facc15'; cx.lineWidth = 2;
+      cx.beginPath(); cx.arc(hit.x, hit.y, hit.r, 0, Math.PI * 2); cx.stroke();
+    }
+  };
+  const end = () => {
+    clearInterval(timer);
+    running = false;
+    $('tt').textContent = `Final score ${score}`;
+    draw();
+  };
+  const tick = () => {
+    ticks++;
+    targets.forEach(t => t.x += t.vx);
+    targets = targets.filter(t => t.x > -40 && t.x < 360);
+    if (ticks % 18 === 0) spawn();
+    if (hit && --hit.life <= 0) hit = null;
+    $('tt').textContent = Math.ceil(Math.max(0, 30 - ticks * 0.05)) + 's';
+    draw();
+    if (ticks >= 600) end();
+  };
+  cv.onclick = e => {
+    if (!running) return;
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) * 320 / r.width;
+    const y = (e.clientY - r.top) * 260 / r.height;
+    const idx = targets.findIndex(t => Math.hypot(t.x - x, t.y - y) <= t.r + 4);
+    if (idx >= 0) {
+      const t = targets[idx];
+      targets.splice(idx, 1);
+      score += 10;
+      $('ts').textContent = score;
+      hit = { x: t.x, y: t.y, r: t.r + 6, life: 4 };
+    } else {
+      hit = { x, y, r: 6, life: 3 };
+    }
+    draw();
+  };
+  $('tr').onclick = () => {
+    clearInterval(timer);
+    targets = []; score = 0; ticks = 0; hit = null; running = true;
+    $('ts').textContent = 0;
+    $('tt').textContent = '30s';
+    spawn();
+    timer = setInterval(tick, 50);
+  };
+  draw();
+}
+/* ---------- MOMENTS: photos stored on this phone (IndexedDB), compressed before saving ---------- */
+const MOMENTS_DB = new Promise((res, rej) => {
+  const r = indexedDB.open('campmesh-moments', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id' });
+  r.onsuccess = () => res(r.result);
+  r.onerror = () => rej(r.error);
+});
+function moments(el) {
+  el.innerHTML = `<div class="card">
+    <h3>Moments</h3>
+    <p class="muted">Pick a photo from your camera or gallery. It is compressed and saved on this phone.</p>
+    <label class="btn blue" style="display:inline-block">Add photo<input id="mf" type="file" accept="image/*" hidden></label>
+    <div id="mst" class="muted" style="margin-top:8px"></div>
+    <div id="mgal" class="grid" style="grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px"></div>
+    <p class="muted">Tap a photo to delete it.</p>
+  </div>`;
+  const compress = async file => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    return new Promise(res => c.toBlob(res, 'image/jpeg', 0.7));
+  };
+  const render = async () => {
+    const db = await MOMENTS_DB;
+    const req = db.transaction('photos').objectStore('photos').getAll();
+    req.onsuccess = () => {
+      const items = req.result.sort((a, b) => b.id - a.id);
+      $('mgal').innerHTML = items.length
+        ? items.map(p => `<img data-id="${p.id}" src="${URL.createObjectURL(p.blob)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;cursor:pointer">`).join('')
+        : '<p class="muted">No photos yet.</p>';
+    };
+  };
+  $('mf').onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    $('mst').textContent = 'Saving...';
+    try {
+      const blob = await compress(file);
+      const db = await MOMENTS_DB;
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').put({ id: Date.now(), blob });
+      tx.oncomplete = () => { $('mst').textContent = 'Saved.'; render(); };
+    } catch (err) {
+      $('mst').textContent = 'That file could not be read as a photo.';
+    }
+    e.target.value = '';
+  };
+  $('mgal').onclick = async e => {
+    const img = e.target.closest('[data-id]');
+    if (!img || !confirm('Delete this photo?')) return;
+    const db = await MOMENTS_DB;
+    const tx = db.transaction('photos', 'readwrite');
+    tx.objectStore('photos').delete(Number(img.dataset.id));
+    tx.oncomplete = render;
+  };
+  render();
+}
+
+/* ---------- ORIGINAL GAME: PONG (vs computer) ---------- */
+function pong(el) {
+  el.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><b>You <span id="po">0</span></b><b>Computer <span id="pa">0</span></b></div>
+    <canvas id="pn" width="320" height="200" style="width:100%;max-width:320px;display:block;margin:auto;border-radius:8px;touch-action:none"></canvas>
+    <p class="muted">Drag your green paddle up and down. First to 7 wins.</p>
+    <div class="row"><button class="btn blue" id="pnr">New match</button></div>
+  </div>`;
+  const cv = $('pn'), cx = cv.getContext('2d');
+  let bx, by, vx, vy, py = 100, ay = 100, ps = 0, as = 0, over = false;
+  const serve = d => { bx = 160; by = 100; vx = d * 3; vy = (Math.random() * 2 - 1) * 2; };
+  const draw = () => {
+    cx.fillStyle = '#000'; cx.fillRect(0, 0, 320, 200);
+    cx.fillStyle = '#22c55e'; cx.fillRect(8, py - 22, 6, 44);
+    cx.fillStyle = '#1e6fff'; cx.fillRect(306, ay - 22, 6, 44);
+    cx.fillStyle = '#fff'; cx.fillRect(bx - 4, by - 4, 8, 8);
+    for (let y = 0; y < 200; y += 12) cx.fillRect(159, y, 2, 6);
+  };
+  const tick = () => {
+    if (over) return;
+    bx += vx; by += vy;
+    if (by < 4 || by > 196) vy = -vy;
+    if (vx < 0 && bx <= 18 && bx >= 8 && Math.abs(by - py) < 22) { vx = Math.min(7, -vx * 1.05); vy += (by - py) * 0.1; }
+    if (vx > 0 && bx >= 302 && bx <= 312 && Math.abs(by - ay) < 22) { vx = -Math.min(7, vx * 1.05); vy += (by - ay) * 0.1; }
+    ay += Math.max(-2.6, Math.min(2.6, (by - ay) * 0.09));
+    vy = Math.max(-5, Math.min(5, vy));
+    if (bx < 0) { as++; $('pa').textContent = as; serve(1); }
+    if (bx > 320) { ps++; $('po').textContent = ps; serve(-1); }
+    if (ps >= 7 || as >= 7) {
+      over = true;
+      clearInterval(timer);
+      draw();
+      cx.fillStyle = '#fff'; cx.font = 'bold 22px sans-serif'; cx.textAlign = 'center';
+      cx.fillText(ps > as ? 'You win!' : 'Computer wins', 160, 100);
+      return;
+    }
+    draw();
+  };
+  const track = e => {
+    const r = cv.getBoundingClientRect();
+    py = Math.max(22, Math.min(178, (e.clientY - r.top) * 200 / r.height));
+  };
+  cv.onpointerdown = track;
+  cv.onpointermove = track;
+  $('pnr').onclick = () => {
+    clearInterval(timer);
+    ps = 0; as = 0; over = false;
+    $('po').textContent = 0; $('pa').textContent = 0;
+    serve(Math.random() < 0.5 ? 1 : -1);
+    timer = setInterval(tick, 16);
+  };
+  serve(1);
+  timer = setInterval(tick, 16);
+}
+
+/* ---------- ORIGINAL GAME: CATCH THE FRUIT ---------- */
+function catchGame(el) {
+  el.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><b>Score <span id="cs">0</span></b><span id="cl" class="muted">❤️❤️❤️</span></div>
+    <canvas id="cg" width="320" height="300" style="width:100%;max-width:320px;display:block;margin:auto;border-radius:8px;touch-action:none"></canvas>
+    <p class="muted">Move your finger to catch the fruit. Avoid the rocks. You have 3 lives.</p>
+    <div class="row"><button class="btn blue" id="cgr">Start</button></div>
+  </div>`;
+  const cv = $('cg'), cx = cv.getContext('2d');
+  const FRUIT = ['🍉', '🍎', '🥭', '🍌', '🍇'];
+  let bx = 160, items = [], score = 0, lives = 3, ticks = 0, running = false;
+  const draw = () => {
+    cx.fillStyle = '#0b1a2e'; cx.fillRect(0, 0, 320, 300);
+    cx.font = '26px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    items.forEach(i => cx.fillText(i.e, i.x, i.y));
+    cx.fillStyle = '#22c55e'; cx.fillRect(bx - 40, 278, 80, 12);
+  };
+  const tick = () => {
+    ticks++;
+    if (ticks % 25 === 0) {
+      const bad = Math.random() < 0.25;
+      items.push({ x: 20 + Math.random() * 280, y: -10, v: 1.5 + Math.random() * 2 + score * 0.05, bad, e: bad ? '🪨' : FRUIT[rnd(FRUIT.length)] });
+    }
+    items.forEach(i => i.y += i.v);
+    items = items.filter(i => {
+      if (i.y >= 272 && Math.abs(i.x - bx) < 44) {
+        if (i.bad) lives--; else score++;
+        return false;
+      }
+      if (i.y > 310) {
+        if (!i.bad) lives--;
+        return false;
+      }
+      return true;
+    });
+    $('cs').textContent = score;
+    $('cl').textContent = '❤️'.repeat(Math.max(0, lives));
+    draw();
+    if (lives <= 0) {
+      running = false;
+      clearInterval(timer);
+      cx.fillStyle = 'rgba(0,0,0,.6)'; cx.fillRect(0, 0, 320, 300);
+      cx.fillStyle = '#fff'; cx.font = 'bold 22px sans-serif';
+      cx.fillText('Game over: ' + score, 160, 150);
+    }
+  };
+  const track = e => {
+    const r = cv.getBoundingClientRect();
+    bx = Math.max(40, Math.min(280, (e.clientX - r.left) * 320 / r.width));
+    if (!running) draw();
+  };
+  cv.onpointerdown = track;
+  cv.onpointermove = track;
+  $('cgr').onclick = () => {
+    clearInterval(timer);
+    items = []; score = 0; lives = 3; ticks = 0; running = true;
+    $('cs').textContent = 0;
+    timer = setInterval(tick, 30);
+  };
+  draw();
+}
+
+/* ---------- ORIGINAL GAME: REACTION TEST ---------- */
+function reaction(el) {
+  el.innerHTML = `<div class="card">
+    <p id="rx" class="muted">Tap the box to start. When it turns green, tap as fast as you can. Five tries.</p>
+    <div id="rb" style="height:220px;border-radius:14px;background:#1e3a8a;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;cursor:pointer;user-select:none">Start</div>
+    <p id="rs" class="muted"></p>
+    <div class="row"><button class="btn blue" id="rxr">Reset</button></div>
+  </div>`;
+  const box = $('rb');
+  let times = [], state = 'idle', greenAt = 0, tmo = null;
+  const reset = () => {
+    clearTimeout(tmo);
+    times = []; state = 'idle';
+    box.textContent = 'Start'; box.style.background = '#1e3a8a';
+    $('rs').textContent = ''; $('rx').textContent = 'Tap the box to start. When it turns green, tap as fast as you can. Five tries.';
+  };
+  const startRound = () => {
+    state = 'red';
+    box.style.background = '#b91c1c'; box.textContent = 'Wait for green...';
+    tmo = setTimeout(() => {
+      state = 'green'; greenAt = performance.now();
+      box.style.background = '#16a34a'; box.textContent = 'TAP!';
+    }, 1500 + Math.random() * 3000);
+  };
+  const finish = () => {
+    const avg = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
+    $('rx').textContent = `Average: ${avg} ms. Best: ${Math.min(...times)} ms.`;
+    box.textContent = 'Tap to play again'; box.style.background = '#1e3a8a';
+    state = 'done';
+  };
+  box.onclick = () => {
+    if (state === 'done') return reset();
+    if (state === 'idle') return startRound();
+    if (state === 'red') {
+      clearTimeout(tmo);
+      state = 'idle';
+      $('rx').textContent = 'Too early! Tap the box to try again.';
+      box.textContent = 'Try again'; box.style.background = '#1e3a8a';
+      return;
+    }
+    if (state === 'green') {
+      const ms = Math.round(performance.now() - greenAt);
+      times.push(ms);
+      $('rs').textContent = `Round ${times.length} of 5: ${ms} ms`;
+      if (times.length >= 5) return finish();
+      state = 'idle';
+      box.textContent = 'Tap for the next round'; box.style.background = '#1e3a8a';
+    }
+  };
+  $('rxr').onclick = reset;
+}
+
+/* ---------- ORIGINAL GAME: COLOR MATCH (tap the ink color, not the word) ---------- */
+function stroop(el) {
+  const C = { Red: '#ef4444', Green: '#22c55e', Blue: '#1e6fff', Yellow: '#facc15' };
+  const names = Object.keys(C);
+  el.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><b>Score <span id="so">0</span></b><span id="st" class="muted">30s</span></div>
+    <div id="sw" style="font-size:44px;font-weight:800;text-align:center;padding:30px 0">Tap Start</div>
+    <p class="muted">Tap the COLOR the word is printed in, not the word. Wrong taps cost a point.</p>
+    <div class="grid" id="sb" style="grid-template-columns:repeat(2,1fr);gap:8px">
+      ${names.map(n => `<button class="btn" data-c="${n}" style="padding:16px;font-size:18px">${n}</button>`).join('')}
+    </div>
+    <div class="row"><button class="btn blue" id="sr2">Start</button></div>
+  </div>`;
+  let cur = null, score = 0, left = 0, running = false;
+  const pick = () => {
+    const word = names[rnd(4)];
+    cur = names[rnd(4)];
+    $('sw').textContent = word;
+    $('sw').style.color = C[cur];
+  };
+  const end = () => {
+    clearInterval(timer);
+    running = false;
+    $('sw').textContent = 'Score ' + score;
+    $('sw').style.color = '#fff';
+  };
+  $('sb').onclick = e => {
+    const b = e.target.closest('[data-c]');
+    if (!b || !running) return;
+    if (b.dataset.c === cur) { score++; } else { score = Math.max(0, score - 1); }
+    $('so').textContent = score;
+    pick();
+  };
+  $('sr2').onclick = () => {
+    clearInterval(timer);
+    score = 0; left = 300; running = true;
+    $('so').textContent = 0; $('st').textContent = '30s';
+    pick();
+    timer = setInterval(() => {
+      left--;
+      $('st').textContent = Math.ceil(left / 10) + 's';
+      if (left <= 0) end();
+    }, 100);
+  };
+}
+
+/* ---------- ORIGINAL GAME: SLIDING PUZZLE (3x3) ---------- */
+function slidePuzzle(el) {
+  el.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><b>Moves <span id="spm">0</span></b><span id="sp" class="muted"></span></div>
+    <div id="spz" class="grid" style="grid-template-columns:repeat(3,1fr);gap:6px"></div>
+    <div class="row"><button class="btn blue" id="spr">New puzzle</button></div>
+  </div>`;
+  let t, moves = 0;
+  const neighbors = i => {
+    const r = Math.floor(i / 3), c = i % 3, out = [];
+    if (r > 0) out.push(i - 3);
+    if (r < 2) out.push(i + 3);
+    if (c > 0) out.push(i - 1);
+    if (c < 2) out.push(i + 1);
+    return out;
+  };
+  const solved = () => t.every((v, i) => v === (i + 1) % 9);
+  const draw = () => {
+    $('spz').innerHTML = t.map((v, i) =>
+      `<div class="cell" data-i="${i}" style="font-size:28px;${v ? '' : 'visibility:hidden'}">${v}</div>`).join('');
+    $('spm').textContent = moves;
+    $('sp').textContent = solved() ? 'Solved!' : '';
+  };
+  const reset = () => {
+    t = [1, 2, 3, 4, 5, 6, 7, 8, 0];
+    moves = 0;
+    let blank = 8;
+    for (let k = 0; k < 200; k++) {
+      const nb = neighbors(blank);
+      const pick = nb[rnd(nb.length)];
+      t[blank] = t[pick]; t[pick] = 0;
+      blank = pick;
+    }
+    draw();
+  };
+  $('spz').onclick = e => {
+    const cell = e.target.closest('[data-i]');
+    if (!cell || solved()) return;
+    const i = +cell.dataset.i;
+    const blank = t.indexOf(0);
+    if (!neighbors(blank).includes(i)) return;
+    t[blank] = t[i]; t[i] = 0;
+    moves++;
+    draw();
+  };
+  $('spr').onclick = reset;
+  reset();
+}
+/* ---------- MY INFO: your details, saved only on this device ---------- */
+function myInfo(el) {
+  const FIELDS = [
+    ['fullName', 'Full name'], ['phone', 'Phone number'], ['bloodGroup', 'Blood group'],
+    ['allergies', 'Allergies and medical notes'], ['medications', 'Medications you take'],
+    ['emergencyName', 'Emergency contact name'], ['emergencyPhone', 'Emergency contact number'], ['notes', 'Other notes']
+  ];
+  el.innerHTML = `<div class="card">
+    <h3>My Info</h3>
+    <p class="muted">Saved only on this phone. Nothing is sent to any server or AI unless you turn that on later.</p>
+    ${FIELDS.map(([k, label]) => `<label class="muted" style="display:block;margin-top:8px">${label}</label>
+      <input id="mi-${k}" style="width:100%">`).join('')}
+    <div class="row"><button class="btn blue" id="mi-save">Save</button><span id="mi-st" class="muted"></span></div>
+  </div>`;
+  CMDB.get('profile', 'me').then(p => {
+    FIELDS.forEach(([k]) => { $('mi-' + k).value = (p && p[k]) || ''; });
+  });
+  $('mi-save').onclick = () => {
+    const data = {};
+    FIELDS.forEach(([k]) => { data[k] = $('mi-' + k).value.trim(); });
+    CMDB.put('profile', 'me', data)
+      .then(() => { $('mi-st').textContent = 'Saved on this phone.'; })
+      .catch(() => { $('mi-st').textContent = 'Could not save. Try again.'; });
+  };
+}
+
+/* ---------- CAMP BRAIN: teach it from your own notes; it searches what you taught it. Fully offline. ---------- */
+function campBrain(el) {
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  el.innerHTML = `<div class="card">
+    <h3>Camp Brain</h3>
+    <p class="muted">Teach it from your own notes: paste text or upload a .txt or .md file. It saves the text in pieces on this phone and answers only with passages from what you taught it. It does not write new sentences, and nothing is sent to the internet.</p>
+    <input id="cb-title" placeholder="Title, e.g. Camp rules" style="width:100%">
+    <textarea id="cb-text" rows="5" placeholder="Paste your notes here" style="width:100%;margin-top:6px;background:#111;color:#fff;border:1px solid #333;border-radius:8px;padding:8px"></textarea>
+    <input id="cb-file" type="file" accept=".txt,.md,text/plain" style="margin-top:6px;color:#fff">
+    <div class="row"><button class="btn blue" id="cb-teach">Teach</button><button class="btn" id="cb-wipe">Forget everything</button></div>
+    <div id="cb-st" class="muted"></div>
+  </div>
+  <div class="card">
+    <h3>Ask</h3>
+    <div class="row"><input id="cb-q" placeholder="Ask about what you taught it" style="width:70%"><button class="btn blue" id="cb-ask">Ask</button></div>
+    <div id="cb-ans"></div>
+  </div>
+  <div class="card"><h3>What it knows</h3><div id="cb-docs" class="muted"></div></div>`;
+
+  const status = t => { $('cb-st').textContent = t; };
+  const tok = s => (s.toLowerCase().match(/[a-z0-9\u0600-\u06FF]+/g) || []).filter(w => w.length > 1);
+  const chunk = text => {
+    const paras = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+    const out = []; let cur = '';
+    paras.forEach(p => {
+      if (cur && (cur + '\n\n' + p).length > 400) { out.push(cur); cur = p; }
+      else cur = cur ? cur + '\n\n' + p : p;
+    });
+    if (cur) out.push(cur);
+    return out;
+  };
+
+  const refresh = async () => {
+    const docs = await CMDB.list('brainDoc');
+    $('cb-docs').innerHTML = docs.length
+      ? docs.map(d => `<div class="row" style="justify-content:space-between"><span>${esc(d.data.title)} (${d.data.chunks} pieces)</span><button class="btn" data-del="${esc(d.id)}">Remove</button></div>`).join('')
+      : 'Nothing taught yet.';
+  };
+
+  const teach = async (title, text) => {
+    if (!text.trim()) return status('Paste some text or choose a file first.');
+    const id = Date.now().toString(36);
+    const parts = chunk(text);
+    await CMDB.put('brainDoc', id, { title: title || 'Untitled', chunks: parts.length });
+    for (let i = 0; i < parts.length; i++) {
+      await CMDB.put('brainChunk', id + '-' + i, { doc: id, title: title || 'Untitled', text: parts[i] });
+    }
+    $('cb-text').value = ''; $('cb-title').value = ''; $('cb-file').value = '';
+    status(`Taught ${parts.length} pieces.`);
+    refresh();
+  };
+
+  $('cb-teach').onclick = async () => {
+    try {
+      const file = $('cb-file').files[0];
+      if (file) await teach(($('cb-title').value.trim() || file.name), await file.text());
+      else await teach($('cb-title').value.trim(), $('cb-text').value);
+    } catch (e) { status('Could not teach it: ' + e.message); }
+  };
+
+  $('cb-ask').onclick = async () => {
+    const q = $('cb-q').value;
+    const chunks = (await CMDB.list('brainChunk')).map(r => ({ id: r.id, ...r.data }));
+    if (!chunks.length) { $('cb-ans').textContent = 'Teach it something first.'; return; }
+    const qt = [...new Set(tok(q))];
+    const N = chunks.length;
+    const docFreq = {};
+    const freqs = chunks.map(c => {
+      const f = {};
+      tok(c.text + ' ' + c.title).forEach(w => f[w] = (f[w] || 0) + 1);
+      Object.keys(f).forEach(w => docFreq[w] = (docFreq[w] || 0) + 1);
+      return f;
+    });
+    const scored = chunks.map((c, i) => {
+      let s = 0;
+      qt.forEach(w => { if (freqs[i][w]) s += freqs[i][w] * (Math.log((N + 1) / ((docFreq[w] || 0) + 1)) + 1); });
+      return { c, s };
+    }).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 3);
+    $('cb-ans').innerHTML = scored.length
+      ? '<p class="muted">Best matches from your notes:</p>' + scored.map(x =>
+          `<div style="margin:8px 0;padding:10px;background:#111;border-radius:8px"><small class="muted">${esc(x.c.title)}</small><p style="white-space:pre-wrap">${esc(x.c.text)}</p></div>`).join('')
+      : 'Nothing in your notes matches that. Try other words, or teach it more.';
+  };
+
+  $('cb-docs').onclick = async e => {
+    const b = e.target.closest('[data-del]');
+    if (!b) return;
+    const id = b.dataset.del;
+    const chunks = await CMDB.list('brainChunk');
+    for (const r of chunks) if (r.data.doc === id) await CMDB.del('brainChunk', r.id);
+    await CMDB.del('brainDoc', id);
+    refresh();
+  };
+
+  $('cb-wipe').onclick = async () => {
+    if (!confirm('Forget everything taught to Camp Brain?')) return;
+    for (const r of await CMDB.list('brainChunk')) await CMDB.del('brainChunk', r.id);
+    for (const r of await CMDB.list('brainDoc')) await CMDB.del('brainDoc', r.id);
+    refresh();
+    status('Forgotten.');
+  };
+
+  refresh();
+}
+
+</script>
+
+<section id="cm-welcome-backdrop" class="cm-welcome-backdrop" role="dialog" aria-modal="true" aria-labelledby="cm-welcome-title">
+  <div class="cm-welcome">
+    <div class="cm-welcome-hero">
+      <div class="cm-brandmark" aria-hidden="true">C</div>
+      <h1 id="cm-welcome-title">Welcome to CampMesh</h1>
+      <p>Your camp companion for connection, communication, useful tools and shared experiences. Take a moment to learn how it works and how your information is handled.</p>
+    </div>
+    <div class="cm-welcome-tabs" role="tablist" aria-label="Welcome guide sections">
+      <button type="button" class="active" data-cm-tab="welcome">Welcome</button>
+      <button type="button" data-cm-tab="guide">How to use</button>
+      <button type="button" data-cm-tab="privacy">Privacy</button>
+      <button type="button" data-cm-tab="safety">Safety & rules</button>
+    </div>
+    <div class="cm-welcome-content" id="cm-welcome-panel" aria-live="polite"></div>
+    <div class="cm-welcome-footer">
+      <label class="cm-welcome-check"><input id="cm-welcome-ack" type="checkbox"><span>I have read this introduction, understand that some online services require configuration, and agree to use CampMesh responsibly.</span></label>
+      <div class="cm-welcome-actions">
+        <button type="button" class="cm-secondary" id="cm-welcome-guide">Read the guide</button>
+        <button type="button" class="cm-enter" id="cm-welcome-enter" disabled>Enter CampMesh</button>
+      </div>
+      <div class="cm-credit">Built by <strong>Afolabi Aamir aka PrinceDev</strong><br>CEO &amp; Founder, Nexa Innovation Company<br><strong style="color:#c4b5fd">QUANTUM LEAP</strong> · CampMesh 1.5.4</div>
+    </div>
+  </div>
+</section>
+
+<footer style="margin:28px 12px 18px;padding:14px 10px;border-top:1px solid #333;text-align:center;color:#9ca3af;font-size:12px;line-height:1.7">
+  <strong style="color:#e5e7eb">CampMesh 1.5.4</strong><br>
+  Built by <strong style="color:#fff">Afolabi Aamir aka PrinceDev</strong><br>
+  CEO &amp; Founder, Nexa Innovation Company<br>
+  <span style="color:#c4b5fd">Quantum Leap</span>
+</footer>
+
+<script>
+(function CampMeshWelcomeCentre(){
+  const VERSION='1.5.4';
+  const KEY='campmesh-welcome-accepted-'+VERSION;
+  const backdrop=document.getElementById('cm-welcome-backdrop');
+  if(!backdrop) return;
+  const panel=document.getElementById('cm-welcome-panel');
+  const tabs=[...backdrop.querySelectorAll('[data-cm-tab]')];
+  const pages={
+    welcome:`<h2>A better camp experience starts here.</h2>
+      <p>CampMesh brings together camp tools, nearby communication, group features, practical utilities and entertainment in one app.</p>
+      <div class="cm-welcome-note"><strong>Designed for real-world use.</strong><br>Some features work on-device or nearby. Features that depend on internet, Firebase, LiveKit or network permissions work only after the required services and settings have been configured.</div>
+      <h3>What you can explore</h3><ul><li>Camp tools, prayer times, Qibla and Adhkar.</li><li>Nearby chat and supported group communication.</li><li>Camp information, saved notes, expenses and moments.</li><li>Games and voice-assisted navigation on supported devices.</li></ul>
+      <p>Use the tabs above to read the quick guide, privacy information and community rules before entering.</p>`,
+    guide:`<h2>Quick start guide</h2>
+      <h3>1. Explore the app</h3><p>Use the navigation tabs to open Home, Prayer, Qibla, Adhkar, Camp Help, Camp Brain, Expenses, Moments and Games. Some tools need location, microphone or internet permission only when you use them.</p>
+      <h3>2. Nearby chat</h3><p>Open the Chat area and follow the on-screen connection prompts. Keep Bluetooth/Wi-Fi and Nearby Devices permissions enabled when Android requests them. Nearby discovery and range depend on the phones, Android version and environment.</p>
+      <h3>3. Group features</h3><p>Group accounts, group location, private messages, voice notes and live talk depend on the Firebase and LiveKit services being configured by the CampMesh operator. If you see a setup or connection message, the service may not yet be available.</p>
+      <h3>4. Internet sharing status</h3><div class="cm-welcome-note warn"><strong>Development notice:</strong> the Android peer gateway and Android VPN components are experimental. The complete Windows Wintun-to-phone internet tunnel, Wi-Fi laptop pairing and hotspot fallback are not yet verified as end-to-end features in this package. Do not rely on them for essential connectivity.</div>
+      <h3>5. Permissions</h3><ul><li><strong>Location:</strong> prayer/Qibla calculations and optional group location sharing.</li><li><strong>Microphone:</strong> voice commands, voice notes and live talk when used.</li><li><strong>Nearby devices / Bluetooth / Wi-Fi:</strong> discovering and connecting to nearby CampMesh devices.</li><li><strong>VPN permission:</strong> only for a user-started VPN feature; Android displays its system consent screen.</li></ul>
+      <p>You can manage permissions at any time in your Android or Windows system settings.</p>`,
+    privacy:`<h2>Privacy notice</h2>
+      <p>CampMesh uses information needed to provide the feature you choose. The exact data flow depends on which features are enabled and whether the operator has configured Firebase and LiveKit.</p>
+      <h3>Information and purposes</h3><ul><li><strong>Location:</strong> your device may calculate prayer/Qibla information locally. If you explicitly use group location sharing, coordinates and accuracy may be sent to the configured Firebase Cloud Firestore group and a last-known location may be saved locally.</li><li><strong>Microphone/audio:</strong> audio is accessed when you start voice features. Voice notes may be uploaded to the configured Firestore group. Live talk sends audio through the configured LiveKit service.</li><li><strong>Messages and account data:</strong> if cloud group features are configured and used, account identifiers, group membership and messages may be stored in the configured Firebase project.</li><li><strong>On-device data:</strong> settings, saved notes, game records and some last-known information may remain in app/browser storage on your device.</li><li><strong>Nearby connections:</strong> nearby messaging and gateway traffic may be exchanged with connected CampMesh devices. Do not assume every nearby or peer-to-peer feature has undergone an independent security audit.</li></ul>
+      <h3>Sharing and service providers</h3><p>Cloud features use the Firebase project and LiveKit endpoint configured by the CampMesh operator. Those providers process data under their own service terms and privacy documentation. CampMesh does not currently provide a public privacy contact or a self-service account deletion workflow in this source package; ask the person or organisation distributing your build how to request account/data removal.</p>
+      <h3>Your choices</h3><ul><li>Do not enable location sharing unless you want group members to see your shared location.</li><li>Only grant microphone, location and nearby-device permissions when needed.</li><li>Sign out of shared devices and protect your phone with a screen lock.</li><li>Do not enter passwords, payment card details, identity documents or other highly sensitive information into chats or Camp Brain.</li><li>Clear app data or uninstall the app to remove local app data; this does not by itself delete cloud records already stored in Firebase.</li></ul>
+      <div class="cm-welcome-note">This notice describes the current source configuration and is not a guarantee of legal compliance or a substitute for a final privacy review before public release.</div>`,
+    safety:`<h2>Community rules & safety</h2>
+      <ul><li>Be respectful. No harassment, threats, bullying, hate, impersonation or unwanted contact.</li><li>Share only information you have permission to share. Respect other campers’ privacy and location.</li><li>Do not use CampMesh to distribute illegal content, malware, scams or harmful links.</li><li>Do not attempt to bypass access controls, intercept another person's traffic or use an internet gateway without the gateway owner's approval.</li><li>Use SOS and emergency features responsibly. CampMesh is not an emergency service; contact local emergency responders when urgent help is needed.</li><li>Use games and communication responsibly and follow campsite, school and family rules.</li></ul>
+      <h3>Network-sharing warning</h3><p>When an internet-sharing feature is enabled, traffic may use another person's data allowance. Obtain clear permission, agree on data usage, and stop sharing when finished. Never share a gateway with strangers or leave an experimental proxy open to a public network.</p>
+      <h3>Limitations</h3><p>CampMesh is provided as a developing product. Wireless range, internet availability, battery use, device compatibility and service uptime are not guaranteed. Keep an alternative way to contact people and access emergency information.</p>
+      <p>By entering CampMesh, you agree to follow these rules and the terms that apply to your school, campsite and network provider.</p>`
+  };
+  function show(name){
+    if(!pages[name]) name='welcome';
+    tabs.forEach(b=>{const active=b.dataset.cmTab===name;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active));});
+    panel.innerHTML=pages[name];
+    panel.scrollTop=0;
+  }
+  tabs.forEach(b=>b.addEventListener('click',()=>show(b.dataset.cmTab)));
+  const ack=document.getElementById('cm-welcome-ack');
+  const enter=document.getElementById('cm-welcome-enter');
+  ack.addEventListener('change',()=>{enter.disabled=!ack.checked;});
+  document.getElementById('cm-welcome-guide').addEventListener('click',()=>show('guide'));
+  enter.addEventListener('click',()=>{if(!ack.checked)return;try{localStorage.setItem(KEY,'yes');}catch(_){}backdrop.classList.remove('open');});
+  function open(){backdrop.classList.add('open');show('welcome');ack.checked=false;enter.disabled=true;}
+  if(!localStorage.getItem(KEY)) open();
+  // Always provide a way to reopen the guide from the app footer.
+  const footer=document.querySelector('footer');
+  if(footer){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Guide & Privacy';b.style.marginTop='10px';b.addEventListener('click',open);footer.appendChild(b);}
+})();
+</script>
+
+</body>
+</html>

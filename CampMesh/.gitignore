@@ -1,0 +1,9 @@
+**/node_modules/
+**/dist/
+**/build/
+server/.env
+server/firebase-service-account.json
+server/livekit.yaml
+server/certs/
+*.jks
+*.keystore

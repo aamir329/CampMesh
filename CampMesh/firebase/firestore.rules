@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isGroupMember(groupId) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid));
+    }
+
+    function hasValidInvite(groupId, uid) {
+      return exists(/databases/$(database)/documents/groups/$(groupId)/invites/$(uid)) &&
+        get(/databases/$(database)/documents/groups/$(groupId)/invites/$(uid)).data.status == 'active' &&
+        get(/databases/$(database)/documents/groups/$(groupId)/invites/$(uid)).data.expiresAt is timestamp &&
+        get(/databases/$(database)/documents/groups/$(groupId)/invites/$(uid)).data.expiresAt > request.time;
+    }
+
+    match /groups/{groupId} {
+      // Only existing members can read/write the group parent document.
+      allow read, write: if isGroupMember(groupId);
+
+      // Invitations must be created by a trusted administrator or Admin SDK.
+      // Clients can read only their own invitation and cannot create or modify invites.
+      match /invites/{inviteeUid} {
+        allow read: if signedIn() && inviteeUid == request.auth.uid;
+        allow create, update, delete: if false;
+      }
+
+      match /members/{memberId} {
+        // A user cannot self-enrol by guessing a group code: a live invitation is required.
+        allow create: if signedIn() && memberId == request.auth.uid &&
+          hasValidInvite(groupId, request.auth.uid) &&
+          request.resource.data.keys().hasOnly(['name', 'joined']) &&
+          request.resource.data.name is string &&
+          request.resource.data.name.size() > 0 &&
+          request.resource.data.name.size() <= 64 &&
+          request.resource.data.joined is timestamp;
+
+        allow update: if signedIn() && memberId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'loc', 'updated']) &&
+          request.resource.data.keys().hasOnly(['name', 'joined', 'loc', 'updated']) &&
+          request.resource.data.name is string &&
+          request.resource.data.name.size() > 0 &&
+          request.resource.data.name.size() <= 64;
+
+        allow read: if isGroupMember(groupId) ||
+          (signedIn() && memberId == request.auth.uid);
+        allow delete: if signedIn() && memberId == request.auth.uid;
+      }
+
+      match /direct/{threadId} {
+        function validParticipants() {
+          return request.resource.data.participants is list &&
+            request.resource.data.participants.size() == 2 &&
+            request.auth.uid in request.resource.data.participants &&
+            exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.resource.data.participants[0])) &&
+            exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.resource.data.participants[1]));
+        }
+
+        allow create: if isGroupMember(groupId) && validParticipants();
+        allow update: if isGroupMember(groupId) &&
+          request.resource.data.participants == resource.data.participants &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updated']);
+        allow read: if isGroupMember(groupId) &&
+          request.auth.uid in resource.data.participants;
+        allow delete: if false;
+
+        match /messages/{messageId} {
+          function thread() {
+            return get(/databases/$(database)/documents/groups/$(groupId)/direct/$(threadId));
+          }
+
+          allow read: if isGroupMember(groupId) &&
+            request.auth.uid in thread().data.participants;
+
+          allow create: if isGroupMember(groupId) &&
+            request.resource.data.keys().hasOnly(['from', 'to', 'text', 'ts']) &&
+            request.resource.data.from == request.auth.uid &&
+            request.auth.uid in thread().data.participants &&
+            request.resource.data.to in thread().data.participants &&
+            request.resource.data.to != request.auth.uid &&
+            request.resource.data.text is string &&
+            request.resource.data.text.size() > 0 &&
+            request.resource.data.text.size() <= 4000;
+
+          allow update, delete: if false;
+        }
+      }
+
+      match /voice/{voiceId} {
+        allow read: if isGroupMember(groupId);
+        allow create: if isGroupMember(groupId) &&
+          request.resource.data.keys().hasOnly(['from', 'name', 'data', 'ts']) &&
+          request.resource.data.from == request.auth.uid &&
+          request.resource.data.name is string &&
+          request.resource.data.name.size() <= 48 &&
+          request.resource.data.data is string &&
+          request.resource.data.data.size() <= 1000000;
+        allow update, delete: if false;
+      }
+
+      match /rooms/{roomId}/{document=**} {
+        allow read, write: if isGroupMember(groupId);
+      }
+    }
+  }
+}

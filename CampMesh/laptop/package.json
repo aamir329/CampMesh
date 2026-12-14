@@ -1,0 +1,32 @@
+{
+  "name": "campmesh-desktop",
+  "version": "1.5.4",
+  "description": "CampMesh desktop app for Windows",
+  "main": "main.js",
+  "scripts": {
+    "copy-web": "node copy-web.js",
+    "start": "npm run copy-web && electron .",
+    "dist": "npm run copy-web && electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.campmesh.desktop",
+    "productName": "CampMesh",
+    "files": [
+      "main.js",
+      "web/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable"
+    }
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
