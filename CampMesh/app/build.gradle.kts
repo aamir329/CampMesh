@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.campmesh.app"
-    compileSdk = 37
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.campmesh.app"
@@ -35,5 +35,5 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.webkit:webkit:1.12.1")
     // Hev tun2socks translates Android VPN packets into SOCKS5 TCP/UDP sessions.
-    implementation("com.wgtunnel:hevtunnel:1.0.4")
+    implementation("com.zaneschepke:hevtunnel:1.0.0")
 }
