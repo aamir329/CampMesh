@@ -155,26 +155,79 @@ function go(name) {
 }
 
 function Nasheeds(el) {
-  const artists = [
-    { name: 'Maher Zain', detail: 'Islamic songs and nasheeds' },
-    { name: 'Zain Bhikha', detail: 'Islamic nasheeds' },
-    { name: 'Harris J', detail: 'Islamic songs and nasheeds' },
-    { name: 'Mishary Rashid Alafasy', detail: 'Quran recitation and nasheeds' }
-  ];
-  el.innerHTML = `
-    <div class="card">
-      <h3>Nasheeds & Islamic Music</h3>
-      <p class="muted">Explore songs and nasheeds from these artists. Choose an artist to open YouTube search results. Internet access is required to stream; CampMesh does not store or redistribute copyrighted recordings.</p>
-    </div>
-    ` + artists.map(artist => {
-      const query = encodeURIComponent(artist.name + ' official nasheeds songs');
-      const url = 'https://www.youtube.com/results?search_query=' + query;
-      return `<div class="card">
-        <h3>${artist.name}</h3>
-        <p class="muted">${artist.detail}</p>
-        <a class="btn blue" style="display:inline-block;text-decoration:none" href="${url}">Find songs on YouTube</a>
-      </div>`;
-    }).join('');
+  const artists = ['Maher Zain', 'Zain Bhikha', 'Harris J', 'Mishary Rashid Alafasy'];
+  el.innerHTML = '<div class="card"><h3>Nasheeds & Islamic Music</h3><p class="muted">Search songs online, listen to available previews, and open official music links. This same library is used by Android and Windows.</p><div class="row"><input id="nm-q" placeholder="Search a song or artist" style="flex:1;min-width:190px"><button class="btn blue" id="nm-search">Search</button></div><div class="row" id="nm-artists"></div><p class="muted" id="nm-status">Search the music catalogue to find song links.</p></div><div id="nm-player" class="card" style="display:none"><h3 id="nm-playing">Now playing</h3><audio id="nm-audio" controls preload="none" style="width:100%"></audio><p class="muted">Preview provided courtesy of iTunes. Previews are streamed only; use the official store link for the full recording.</p></div><div id="nm-results"></div><div class="card"><h3>Offline music</h3><p class="muted">Save audio only from a direct download link supplied by the artist or rights holder. Store previews are streaming-only and cannot be downloaded here.</p><div class="row"><input id="nm-download-url" placeholder="Authorised direct MP3/M4A download link"></div><div class="row"><input id="nm-download-name" placeholder="Song title and artist"></div><div class="row"><button class="btn blue" id="nm-save">Download for offline</button></div><p class="muted" id="nm-download-status">Offline tracks are stored on this device only.</p><div id="nm-offline-list"></div></div>';
+  const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const results = $('nm-results'), status = $('nm-status');
+  artists.forEach(a => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = a; b.onclick = () => { $('nm-q').value = a; search(a); }; $('nm-artists').appendChild(b); });
+  const openDb = () => new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('Offline storage is unavailable in this app.'));
+    const req = indexedDB.open('CampMeshMusic', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('tracks', { keyPath: 'id' });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  const listOffline = async () => {
+    const box = $('nm-offline-list');
+    try {
+      const db = await openDb(), req = db.transaction('tracks', 'readonly').objectStore('tracks').getAll();
+      req.onsuccess = () => {
+        const tracks = req.result || [];
+        box.innerHTML = tracks.length ? tracks.map(t => '<div class="row"><span>' + esc(t.name) + '</span><button class="btn" data-play-local="' + esc(t.id) + '">Play</button><button class="btn" data-delete-local="' + esc(t.id) + '">Delete</button></div>').join('') : '<p class="muted">No offline tracks saved yet.</p>';
+        box.querySelectorAll('[data-play-local]').forEach(b => b.onclick = () => {
+          const item = tracks.find(t => t.id === b.dataset.playLocal);
+          if (!item) return;
+          $('nm-player').style.display = 'block'; $('nm-playing').textContent = item.name + ' (offline)';
+          const audio = $('nm-audio'); audio.src = URL.createObjectURL(item.blob); audio.play().catch(() => {});
+        });
+        box.querySelectorAll('[data-delete-local]').forEach(b => b.onclick = async () => {
+          const d = await openDb(), tx = d.transaction('tracks', 'readwrite'); tx.objectStore('tracks').delete(b.dataset.deleteLocal); tx.oncomplete = listOffline;
+        });
+      };
+    } catch (e) { box.textContent = e.message; }
+  };
+  async function search(query) {
+    const q = String(query || '').trim();
+    if (!q) { status.textContent = 'Enter a song or artist name.'; return; }
+    status.textContent = 'Searching online music catalogue...'; results.innerHTML = '';
+    try {
+      const url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(q) + '&media=music&entity=song&country=ng&limit=20';
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Music search is temporarily unavailable.');
+      const data = await response.json(), tracks = (data.results || []).filter(t => t.trackName && t.artistName);
+      status.textContent = tracks.length ? tracks.length + ' results found. Choose a preview or official store link.' : 'No matching tracks found. Try another spelling.';
+      tracks.forEach(t => {
+        const card = document.createElement('div'); card.className = 'card';
+        const art = t.artworkUrl100 ? '<img src="' + esc(t.artworkUrl100) + '" alt="" style="width:64px;height:64px;border-radius:9px;object-fit:cover">' : '';
+        card.innerHTML = '<div style="display:flex;gap:12px;align-items:center">' + art + '<div><b>' + esc(t.trackName) + '</b><div class="muted">' + esc(t.artistName) + (t.collectionName ? ' · ' + esc(t.collectionName) : '') + '</div></div></div><div class="row"></div>';
+        const actions = card.querySelector('.row');
+        if (t.previewUrl) { const play = document.createElement('button'); play.className = 'btn blue'; play.textContent = '▶ Play Preview'; play.onclick = () => { $('nm-player').style.display = 'block'; $('nm-playing').textContent = t.trackName + ' — ' + t.artistName; const audio = $('nm-audio'); audio.src = t.previewUrl; audio.play().catch(() => {}); }; actions.appendChild(play); }
+        if (t.trackViewUrl) { const link = document.createElement('a'); link.className = 'btn'; link.textContent = 'Open Official Link'; link.href = t.trackViewUrl; link.target = '_blank'; link.rel = 'noopener'; link.style.textDecoration = 'none'; actions.appendChild(link); }
+        results.appendChild(card);
+      });
+    } catch (e) { status.textContent = e.message; }
+    const yt = document.createElement('div'); yt.className = 'card';
+    const y = document.createElement('a'); y.className = 'btn blue'; y.textContent = 'Search YouTube for official uploads'; y.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q + ' official'); y.target = '_blank'; y.rel = 'noopener'; y.style.textDecoration = 'none'; yt.appendChild(y); results.appendChild(yt);
+  }
+  $('nm-search').onclick = () => search($('nm-q').value);
+  $('nm-q').addEventListener('keydown', e => { if (e.key === 'Enter') search($('nm-q').value); });
+  $('nm-save').onclick = async () => {
+    const url = $('nm-download-url').value.trim(), name = $('nm-download-name').value.trim() || 'Downloaded track', out = $('nm-download-status');
+    if (!/^https:\/\//i.test(url)) { out.textContent = 'Use a secure HTTPS direct-download link from the rights holder.'; return; }
+    out.textContent = 'Downloading authorised audio file...';
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Download failed; the host may block app downloads.');
+      const blob = await response.blob();
+      if (!/^audio\//i.test(blob.type) && !/\.(mp3|m4a|aac|ogg|wav)(\?|$)/i.test(url)) throw new Error('The link did not return a recognised audio file.');
+      if (blob.size > 80 * 1024 * 1024) throw new Error('File is larger than the 80 MB offline limit.');
+      const db = await openDb(), tx = db.transaction('tracks', 'readwrite');
+      tx.objectStore('tracks').put({ id: String(Date.now()) + Math.random().toString(16).slice(2), name, blob, savedAt: Date.now() });
+      tx.oncomplete = () => { out.textContent = 'Saved for offline listening on this device.'; listOffline(); };
+      tx.onerror = () => { out.textContent = 'Could not save this track. Device storage may be full.'; };
+    } catch (e) { out.textContent = e.message; }
+  };
+  listOffline();
 }
 
 function Home(el) {
