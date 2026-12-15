@@ -32,9 +32,9 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
-      - name: Install Android 35 SDK platform
-        run: sdkmanager "platforms;android-35"
+          gradle-version: '8.11.1'
+      - name: Install Android 36 SDK platform
+        run: sdkmanager "platforms;android-36"
       - name: Verify Android Gradle project
         run: |
           test -f settings.gradle.kts
