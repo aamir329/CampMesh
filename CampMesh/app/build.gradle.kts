@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.campmesh.app"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.campmesh.app"
