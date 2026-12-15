@@ -85,6 +85,7 @@ window.CampMeshVoice = {
       [['adhkar', 'dhikr', 'zikr'], 'Adhkar'],
       [['sos', 'emergency', 'help me'], 'SOS'],
       [['quran', 'open quran', 'holy quran'], 'Quran'],
+      [['nasheeds', 'open nasheeds', 'nasheed', 'islamic songs'], 'Nasheeds'],
       [['camp brain', 'brain', 'ask camp brain'], 'Camp Brain'],
       [['expenses', 'camp expenses', 'budget'], 'Expenses'],
       [['camp help', 'help guide', 'camp guide'], 'Camp Help'],
@@ -125,7 +126,7 @@ $('voice-btn').addEventListener('click', () => {
 });
 
 const tabs = {
-  Home, Prayer, Qibla, Adhkar, SOS,
+  Home, Prayer, Qibla, Adhkar, SOS, Nasheeds,
   'Tic-Tac-Toe': ttt, 'Connect Four': c4, '2048': g2048,
   Snake: snake, Minesweeper: mines, Memory: memory,
   Sudoku: sudoku, Hangman: hangman, Reversi: reversi, 'Lights Out': lightsOut,
@@ -151,6 +152,29 @@ function go(name) {
   [...nav.children].forEach(b => b.classList.toggle('on', b.textContent === name));
   main.innerHTML = '';
   tabs[name](main);
+}
+
+function Nasheeds(el) {
+  const artists = [
+    { name: 'Maher Zain', detail: 'Islamic songs and nasheeds' },
+    { name: 'Zain Bhikha', detail: 'Islamic nasheeds' },
+    { name: 'Harris J', detail: 'Islamic songs and nasheeds' },
+    { name: 'Mishary Rashid Alafasy', detail: 'Quran recitation and nasheeds' }
+  ];
+  el.innerHTML = `
+    <div class="card">
+      <h3>Nasheeds & Islamic Music</h3>
+      <p class="muted">Explore songs and nasheeds from these artists. Choose an artist to open YouTube search results. Internet access is required to stream; CampMesh does not store or redistribute copyrighted recordings.</p>
+    </div>
+    ` + artists.map(artist => {
+      const query = encodeURIComponent(artist.name + ' official nasheeds songs');
+      const url = 'https://www.youtube.com/results?search_query=' + query;
+      return `<div class="card">
+        <h3>${artist.name}</h3>
+        <p class="muted">${artist.detail}</p>
+        <a class="btn blue" style="display:inline-block;text-decoration:none" href="${url}">Find songs on YouTube</a>
+      </div>`;
+    }).join('');
 }
 
 function Home(el) {
