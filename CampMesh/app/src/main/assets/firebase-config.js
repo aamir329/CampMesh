@@ -13,5 +13,5 @@ window.FIREBASE_CONFIG = {
 // The LiveKit Project URL (wss://...) is a different value and is configured
 // on the token server as LIVEKIT_URL, not in this client-side object.
 window.CAMPMESH_CONFIG = {
-  livekitTokenUrl: 'https://YOUR_API_HOST/api/livekit/token'
+  livekitTokenUrl: 'https://campmesh-voice-server.onrender.com/api/livekit/token'
 };
