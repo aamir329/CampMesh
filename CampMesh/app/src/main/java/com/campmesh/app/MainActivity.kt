@@ -279,7 +279,7 @@ class MainActivity : Activity() {
             text = "Open Android Hotspot Settings"
             setOnClickListener {
                 try {
-                    startActivity(Intent(Settings.ACTION_TETHER_SETTINGS))
+                    startActivity(Intent("android.settings.TETHER_SETTINGS"))
                 } catch (_: Exception) {
                     startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
                 }
