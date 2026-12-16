@@ -1,19 +1,20 @@
-name: CampMesh protected builds (Android + Windows)
+name: CampMesh Android + Windows releases
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: campmesh-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  android-apk:
+  android:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -25,30 +26,56 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Android SDK and accept SDK licences
-        uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Install Android 36 SDK platform
-        run: sdkmanager "platforms;android-36"
-      - name: Verify Android Gradle project
+      - run: sdkmanager "platforms;android-36"
+      - name: Configure permanent release signing
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          test -f settings.gradle.kts
-          test -f app/build.gradle.kts
-      - name: Build Android debug APK
+          test -n "$ANDROID_KEYSTORE_BASE64" || (echo "Missing ANDROID_KEYSTORE_BASE64 repository secret" && exit 1)
+          test -n "$ANDROID_KEY_ALIAS" || (echo "Missing ANDROID_KEY_ALIAS repository secret" && exit 1)
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing ANDROID_KEYSTORE_PASSWORD repository secret" && exit 1)
+          test -n "$ANDROID_KEY_PASSWORD" || (echo "Missing ANDROID_KEY_PASSWORD repository secret" && exit 1)
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/campmesh-release.jks"
+          echo "CAMP_MESH_KEYSTORE=$RUNNER_TEMP/campmesh-release.jks" >> "$GITHUB_ENV"
+      - name: Build signed Android release APK
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon
+      - name: Build Android debug APK for main branch
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         run: gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
+      - name: Upload signed Android release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: CampMesh-Android-release
+          path: CampMesh/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Android debug build
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
         with:
           name: CampMesh-Android-debug-APK
           path: CampMesh/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
 
-  windows-desktop:
+  windows:
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:
@@ -60,18 +87,43 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Verify Windows project
-        run: if not exist package.json exit /b 1
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Check dependency advisories (report only)
-        run: npm audit --audit-level=high
-        continue-on-error: true
-      - name: Package Windows portable application
+      - run: npm install --no-audit --no-fund
+      - name: Build Windows installer
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: npm run dist -- --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build Windows installer for main branch
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         run: npm run dist
-      - uses: actions/upload-artifact@v4
+      - name: Upload Windows release installer
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
         with:
-          name: CampMesh-Windows-portable
+          name: CampMesh-Windows-installer
+          path: CampMesh/laptop/dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Windows build
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: CampMesh-Windows-installer
           path: CampMesh/laptop/dist/*.exe
           if-no-files-found: error
           retention-days: 7
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/CampMesh-Android-release/*.apk
+            release-assets/CampMesh-Windows-installer/*.exe
