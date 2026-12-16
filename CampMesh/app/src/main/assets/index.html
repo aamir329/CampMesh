@@ -96,6 +96,7 @@ window.CampMeshVoice = {
       [['plane game', 'air patrol', 'flight simulator'], 'Air Patrol'],
       [['car game', 'racing game', 'street racing'], 'Camp Racer'],
       [['soccer game', 'football game', 'goal rush', 'football challenge'], 'Goal Rush'],
+      [['poki arcade', 'poki games', 'open poki'], 'Poki Arcade'],
       [['games', 'open games'], 'Tic-Tac-Toe']
     ];
     const brainQuestion = q.match(/^(?:ask camp brain|ask brain|ask|search notes for)\s+(.+)$/);
@@ -125,8 +126,34 @@ $('voice-btn').addEventListener('click', () => {
   }
 });
 
+
+function PokiArcade(el) {
+  const games = [
+    {name:'Subway Surfers',kind:'Endless runner',url:'https://poki.com/en/g/subway-surfers',desc:'Run, jump and dodge trains. Touch controls on phones; keyboard controls on laptops.'},
+    {name:'Drive Mad',kind:'Car / physics',url:'https://poki.com/en/g/drive-mad',desc:'Balance your car across tricky tracks and stunts.'},
+    {name:'Retro Bowl',kind:'American football',url:'https://poki.com/en/g/retro-bowl',desc:'Manage your team and play retro-style football.'},
+    {name:'Level Devil',kind:'Platform challenge',url:'https://poki.com/en/g/level-devil',desc:'A tricky platform game full of surprise traps.'},
+    {name:'Smash Karts',kind:'Multiplayer kart battle',url:'https://poki.com/en/g/smash-karts',desc:'Battle other players in online kart arenas.'}
+  ];
+  el.innerHTML = '<div class="card"><h3>🎮 Poki Arcade</h3><p class="muted">Play official Poki browser games on your phone or laptop. An internet connection is required. Choose a game to open it on Poki.</p><div class="row"><input id="poki-q" placeholder="Find a game on Poki" style="flex:1;min-width:180px"><button class="btn blue" id="poki-search">Search Poki</button></div><p class="muted">Games open on Poki.com so the game creators’ official versions, controls and ads remain intact.</p></div><div id="poki-games"></div><div class="card"><h3>Explore more games</h3><a class="btn blue" href="https://poki.com/" target="_blank" rel="noopener noreferrer">Browse all Poki games ↗</a></div>';
+  const list = $('poki-games');
+  games.forEach(g => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const h = document.createElement('h3'); h.textContent = g.name;
+    const p = document.createElement('p'); p.className = 'muted'; p.textContent = g.kind + ' • ' + g.desc;
+    const a = document.createElement('a'); a.className = 'btn blue'; a.href = g.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Play on Poki ↗';
+    card.append(h,p,a); list.appendChild(card);
+  });
+  $('poki-search').onclick = () => {
+    const q = $('poki-q').value.trim();
+    if (q) window.open('https://poki.com/en/search?q=' + encodeURIComponent(q), '_blank', 'noopener');
+    else window.open('https://poki.com/', '_blank', 'noopener');
+  };
+}
+
 const tabs = {
-  Home, Prayer, Qibla, Adhkar, SOS, Nasheeds,
+  Home, Prayer, Qibla, Adhkar, SOS, Nasheeds, 'Poki Arcade': PokiArcade,
   'Tic-Tac-Toe': ttt, 'Connect Four': c4, '2048': g2048,
   Snake: snake, Minesweeper: mines, Memory: memory,
   Sudoku: sudoku, Hangman: hangman, Reversi: reversi, 'Lights Out': lightsOut,
