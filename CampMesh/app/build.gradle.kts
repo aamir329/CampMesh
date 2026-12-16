@@ -15,9 +15,25 @@ android {
         versionName = "1.5.4"
     }
 
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("CAMP_MESH_KEYSTORE")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
+        debug {
+            // Debug builds remain separately signed and cannot replace release installs.
         }
     }
 
@@ -34,6 +50,5 @@ dependencies {
     implementation("com.google.android.gms:play-services-nearby:19.0.0")
     implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.webkit:webkit:1.12.1")
-    // Hev tun2socks translates Android VPN packets into SOCKS5 TCP/UDP sessions.
     implementation("com.zaneschepke:hevtunnel:1.0.0")
 }
