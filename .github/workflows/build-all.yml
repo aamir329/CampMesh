@@ -116,7 +116,7 @@ jobs:
           retention-days: 7
 
   publish-release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main'
     needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
@@ -125,7 +125,16 @@ jobs:
           path: release-assets
       - uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          tag_name: camp-trial-2026-12-16
+          name: CampMesh Camp Trial (Temporary Android Build)
+          body: |
+            CampMesh camp-trial release.
+
+            Android package in this release is a DEBUG-signed test APK. It is temporary and will be replaced after permanent Android signing is configured. Users may need to uninstall this debug build before installing a future release-signed build.
+
+            Windows installer is the x64 NSIS installer.
+          draft: false
+          prerelease: true
           files: |
-            release-assets/CampMesh-Android-release/*.apk
-            release-assets/CampMesh-Windows-installer/*
+            release-assets/CampMesh-Android-debug-APK/*.apk
+            release-assets/CampMesh-Windows-installer/*.exe
