@@ -8,6 +8,9 @@
     "start": "npm run copy-web && electron .",
     "dist": "npm run copy-web && electron-builder --win"
   },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
   "devDependencies": {
     "electron": "45.7.0",
     "electron-builder": "26.18.1"
@@ -23,8 +26,29 @@
       "output": "dist"
     },
     "win": {
-      "target": "portable"
-    }
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "CampMesh-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "aamir329",
+        "repo": "CampMesh"
+      }
+    ]
   },
   "engines": {
     "node": ">=22.12.0"
