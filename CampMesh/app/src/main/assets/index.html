@@ -127,33 +127,119 @@ $('voice-btn').addEventListener('click', () => {
 });
 
 
-function PokiArcade(el) {
+function CampArcade(el) {
   const games = [
-    {name:'Subway Surfers',kind:'Endless runner',url:'https://poki.com/en/g/subway-surfers',desc:'Run, jump and dodge trains. Touch controls on phones; keyboard controls on laptops.'},
-    {name:'Drive Mad',kind:'Car / physics',url:'https://poki.com/en/g/drive-mad',desc:'Balance your car across tricky tracks and stunts.'},
-    {name:'Retro Bowl',kind:'American football',url:'https://poki.com/en/g/retro-bowl',desc:'Manage your team and play retro-style football.'},
-    {name:'Level Devil',kind:'Platform challenge',url:'https://poki.com/en/g/level-devil',desc:'A tricky platform game full of surprise traps.'},
-    {name:'Smash Karts',kind:'Multiplayer kart battle',url:'https://poki.com/en/g/smash-karts',desc:'Battle other players in online kart arenas.'}
+    {id:'space',name:'Space Defender',desc:'Pilot a ship, dodge incoming drones and shoot them down.'},
+    {id:'road',name:'Road Rush',desc:'Drive through traffic and avoid the other cars.'},
+    {id:'brick',name:'Brick Breaker',desc:'Control the paddle and clear every brick.'},
+    {id:'fruit',name:'Fruit Catch',desc:'Move your basket and catch falling fruit. Avoid the bombs.'},
+    {id:'jump',name:'Sky Jumper',desc:'Jump between platforms and climb as high as you can.'}
   ];
-  el.innerHTML = '<div class="card"><h3>🎮 Poki Arcade</h3><p class="muted">Play official Poki browser games on your phone or laptop. An internet connection is required. Choose a game to open it on Poki.</p><div class="row"><input id="poki-q" placeholder="Find a game on Poki" style="flex:1;min-width:180px"><button class="btn blue" id="poki-search">Search Poki</button></div><p class="muted">Games open on Poki.com so the game creators’ official versions, controls and ads remain intact.</p></div><div id="poki-games"></div><div class="card"><h3>Explore more games</h3><a class="btn blue" href="https://poki.com/" target="_blank" rel="noopener noreferrer">Browse all Poki games ↗</a></div>';
-  const list = $('poki-games');
-  games.forEach(g => {
-    const card = document.createElement('div');
-    card.className = 'card';
-    const h = document.createElement('h3'); h.textContent = g.name;
-    const p = document.createElement('p'); p.className = 'muted'; p.textContent = g.kind + ' • ' + g.desc;
-    const a = document.createElement('a'); a.className = 'btn blue'; a.href = g.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Play on Poki ↗';
-    card.append(h,p,a); list.appendChild(card);
-  });
-  $('poki-search').onclick = () => {
-    const q = $('poki-q').value.trim();
-    if (q) window.open('https://poki.com/en/search?q=' + encodeURIComponent(q), '_blank', 'noopener');
-    else window.open('https://poki.com/', '_blank', 'noopener');
+  el.innerHTML = '<div class="card"><h3>🎮 CampMesh Arcade</h3><p class="muted">Games run directly inside CampMesh. No Poki page, external game website or game download is required. Choose a game and use the on-screen controls or keyboard.</p><div class="row" id="arcade-picks"></div><p id="arcade-help" class="muted">Choose a game to begin.</p><canvas id="arcade-canvas" width="720" height="420" style="display:block;width:100%;max-width:720px;margin:8px auto;background:#07111f;border:1px solid #26364e;border-radius:14px;touch-action:none"></canvas><div class="row" style="justify-content:center"><button class="btn" id="arcade-left">◀ Left</button><button class="btn blue" id="arcade-action">● Action</button><button class="btn" id="arcade-right">Right ▶</button></div><div class="row" style="justify-content:center"><button class="btn" id="arcade-start">Start / Restart</button><button class="btn" id="arcade-pause">Pause</button></div><p id="arcade-score" class="muted" style="text-align:center">Score: 0</p></div>';
+  const canvas = $('arcade-canvas'), ctx = canvas.getContext('2d'), scoreBox = $('arcade-score'), help = $('arcade-help');
+  const W = canvas.width, H = canvas.height;
+  let game = null, raf = 0, last = 0, held = {left:false,right:false,action:false}, paused = false;
+  const rnd = n => Math.random() * n;
+  const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+  const reset = id => {
+    cancelAnimationFrame(raf); paused = false; last = 0;
+    game = {id,score:0,lives:3,over:false,items:[],shots:[],particles:[],time:0,player:{x:W/2,y:H-55,w:34,h:34,vx:0,vy:0},ball:{x:W/2,y:H-90,vx:3,vy:-3,r:9},paddle:{x:W/2-55,y:H-35,w:110,h:12},bricks:[]};
+    if(id==='brick') for(let row=0;row<5;row++) for(let col=0;col<10;col++) game.bricks.push({x:30+col*66,y:45+row*27,w:58,h:17,on:true});
+    if(id==='jump') { game.player.x= W/2; game.player.y=H-60; game.player.vy=-8; game.items=[{x:W/2-60,y:H-18,w:150,h:10},{x:W/2+70,y:H-100,w:110,h:10},{x:W/2-80,y:H-185,w:110,h:10},{x:W/2+80,y:H-270,w:110,h:10}]; }
+    help.textContent = games.find(g=>g.id===id).desc + ' Use ◀ / ▶. Action = fire, bounce or jump.';
+    scoreBox.textContent='Score: 0  •  Lives: 3';
+    draw();
+    raf=requestAnimationFrame(loop);
   };
+  const text=(s,x,y,size=22,color='#fff')=>{ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui';ctx.textAlign='center';ctx.fillText(s,x,y);};
+  function draw(){
+    if(!game)return;
+    ctx.clearRect(0,0,W,H); ctx.fillStyle='#07111f';ctx.fillRect(0,0,W,H);
+    if(game.id==='space'){
+      for(let i=0;i<55;i++){ctx.fillStyle='#6b87a8';ctx.fillRect((i*137)%W,(i*71+game.time*25)%H,2,2);}
+      ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.moveTo(game.player.x,game.player.y-20);ctx.lineTo(game.player.x-18,game.player.y+16);ctx.lineTo(game.player.x+18,game.player.y+16);ctx.closePath();ctx.fill();
+      game.items.forEach(o=>{ctx.fillStyle='#fb7185';ctx.fillRect(o.x-13,o.y-13,26,26);});
+      game.shots.forEach(s=>{ctx.fillStyle='#fde047';ctx.fillRect(s.x-3,s.y-9,6,15);});
+    } else if(game.id==='road'){
+      ctx.fillStyle='#273449';ctx.fillRect(150,0,420,H);ctx.strokeStyle='#e2e8f0';ctx.setLineDash([24,22]);ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(360,0);ctx.lineTo(360,H);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='#22c55e';ctx.fillRect(0,0,145,H);ctx.fillRect(575,0,145,H);
+      game.items.forEach(o=>{ctx.fillStyle=o.color;ctx.fillRect(o.x-17,o.y-28,34,56);ctx.fillStyle='#dbeafe';ctx.fillRect(o.x-12,o.y-20,24,10);});
+      ctx.fillStyle='#38bdf8';ctx.fillRect(game.player.x-18,game.player.y-30,36,60);ctx.fillStyle='#e0f2fe';ctx.fillRect(game.player.x-12,game.player.y-22,24,12);
+    } else if(game.id==='brick'){
+      game.bricks.forEach((b,i)=>{if(b.on){ctx.fillStyle=['#38bdf8','#a78bfa','#fb7185','#fbbf24','#34d399'][Math.floor(i/10)];ctx.fillRect(b.x,b.y,b.w,b.h);}});
+      ctx.fillStyle='#e2e8f0';ctx.fillRect(game.paddle.x,game.paddle.y,game.paddle.w,game.paddle.h);
+      ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(game.ball.x,game.ball.y,game.ball.r,0,Math.PI*2);ctx.fill();
+    } else if(game.id==='fruit'){
+      ctx.fillStyle='#a3e635';ctx.fillRect(game.player.x-38,game.player.y,76,18);ctx.fillStyle='#84cc16';ctx.fillRect(game.player.x-30,game.player.y+14,60,7);
+      game.items.forEach(o=>{ctx.fillStyle=o.bomb?'#94a3b8':'#fb7185';ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();if(o.bomb)text('✦',o.x,o.y+6,14,'#111827');});
+    } else if(game.id==='jump'){
+      ctx.fillStyle='#38bdf8';ctx.fillRect(game.player.x-13,game.player.y-18,26,36);
+      game.items.forEach(p=>{ctx.fillStyle='#34d399';ctx.fillRect(p.x,p.y,p.w,p.h);});
+      text('KEEP CLIMBING',W/2,30,16,'#bfdbfe');
+    }
+    if(game.over){ctx.fillStyle='#020617cc';ctx.fillRect(0,0,W,H);text('GAME OVER',W/2,H/2-10,38);text('Tap Start / Restart',W/2,H/2+28,18,'#bfdbfe');}
+    if(paused){ctx.fillStyle='#020617aa';ctx.fillRect(0,0,W,H);text('PAUSED',W/2,H/2,36);}
+  }
+  function endLife(){game.lives--;if(game.lives<=0)game.over=true;}
+  function loop(ts){
+    if(!game)return;
+    const dt=Math.min(2,(ts-(last||ts))/16.67);last=ts;
+    if(!paused&&!game.over){
+      game.time+=dt;
+      const p=game.player;
+      if(game.id==='space'){
+        p.x=clamp(p.x+(held.right?6:-0)*dt-(held.left?6:0)*dt,20,W-20);
+        if(held.action&&game.time-(game.lastShot||-10)>9){game.shots.push({x:p.x,y:p.y-20});game.lastShot=game.time;}
+        if(Math.random()<.035*dt)game.items.push({x:20+rnd(W-40),y:-20,v:2+rnd(2)});
+        game.items.forEach(o=>o.y+=o.v*dt);game.shots.forEach(s=>s.y-=8*dt);
+        game.shots=game.shots.filter(s=>s.y>-20);
+        game.items=game.items.filter(o=>{if(Math.abs(o.x-p.x)<23&&Math.abs(o.y-p.y)<25){endLife();return false;}const hit=game.shots.findIndex(s=>Math.abs(s.x-o.x)<18&&Math.abs(s.y-o.y)<18);if(hit>=0){game.shots.splice(hit,1);game.score+=10;return false;}return o.y<H+20;});
+      } else if(game.id==='road'){
+        p.x=clamp(p.x+(held.right?6:0)*dt-(held.left?6:0)*dt,175,545);
+        if(Math.random()<.035*dt)game.items.push({x:[225,315,405,495][rnd(4)|0],y:-40,v:3+rnd(3),color:['#f97316','#a78bfa','#facc15'][rnd(3)|0]});
+        game.items=game.items.filter(o=>{o.y+=o.v*dt;if(Math.abs(o.x-p.x)<32&&Math.abs(o.y-p.y)<48){endLife();return false;}if(o.y>H+40){game.score+=2;return false;}return true;});
+      } else if(game.id==='brick'){
+        game.paddle.x=clamp(game.paddle.x+(held.right?7:0)*dt-(held.left?7:0)*dt,0,W-game.paddle.w);
+        const b=game.ball;b.x+=b.vx*dt;b.y+=b.vy*dt;
+        if(b.x<10||b.x>W-10)b.vx*=-1;if(b.y<10)b.vy=Math.abs(b.vy);
+        if(b.y>game.paddle.y-8&&b.y<game.paddle.y+10&&b.x>game.paddle.x&&b.x<game.paddle.x+game.paddle.w){b.vy=-Math.abs(b.vy);b.vx+=(b.x-(game.paddle.x+game.paddle.w/2))*.035;}
+        for(const brick of game.bricks){if(brick.on&&b.x>brick.x&&b.x<brick.x+brick.w&&b.y>brick.y&&b.y<brick.y+brick.h){brick.on=false;b.vy*=-1;game.score+=5;break;}}
+        if(b.y>H){endLife();b.x=W/2;b.y=H-90;b.vx=3;b.vy=-3;}
+        if(game.bricks.every(b=>!b.on)){game.over=true;help.textContent='You cleared the board! Tap Start / Restart to play again.';}
+      } else if(game.id==='fruit'){
+        p.x=clamp(p.x+(held.right?7:0)*dt-(held.left?7:0)*dt,42,W-42);
+        if(Math.random()<.045*dt)game.items.push({x:20+rnd(W-40),y:-15,r:12,bomb:Math.random()<.18,v:2+rnd(3)});
+        game.items=game.items.filter(o=>{o.y+=o.v*dt;if(Math.abs(o.x-p.x)<45&&Math.abs(o.y-p.y)<25){if(o.bomb)endLife();else game.score+=5;return false;}if(o.y>H){if(!o.bomb)game.score+=0;return false;}return true;});
+      } else if(game.id==='jump'){
+        p.x=clamp(p.x+(held.right?5:0)*dt-(held.left?5:0)*dt,15,W-15);
+        p.vy+=.32*dt;p.y+=p.vy*dt;
+        if(held.action&&p.vy>=0){const platform=game.items.find(q=>p.x>q.x-8&&p.x<q.x+q.w+8&&p.y+18>=q.y&&p.y+18<=q.y+18);if(platform){p.vy=-9;game.score+=10;}}
+        game.items.forEach(q=>{if(p.vy>0&&p.x>q.x-10&&p.x<q.x+q.w+10&&p.y+18>=q.y&&p.y+18<=q.y+12){p.y=q.y-18;p.vy=-8;game.score+=5;}});
+        if(p.y<160){const shift=160-p.y;p.y=160;game.items.forEach(q=>q.y+=shift);game.score+=Math.floor(shift/4);}
+        if(p.y>H+20)game.over=true;
+        game.items=game.items.filter(q=>q.y<H+20);
+        while(game.items.length<6){const top=Math.min(...game.items.map(q=>q.y),H);game.items.push({x:rnd(W-120),y:top-80-rnd(30),w:80+rnd(40),h:10});}
+      }
+      scoreBox.textContent='Score: '+game.score+'  •  Lives: '+game.lives;
+    }
+    draw();raf=requestAnimationFrame(loop);
+  }
+  games.forEach(g=>{const b=document.createElement('button');b.className='btn';b.textContent=g.name;b.onclick=()=>reset(g.id);$('arcade-picks').appendChild(b);});
+  const bind=(id,key)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();held[key]=true;});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>held[key]=false));};
+  bind('arcade-left','left');bind('arcade-right','right');bind('arcade-action','action');
+  $('arcade-start').onclick=()=>reset(game?game.id:'space');
+  $('arcade-pause').onclick=()=>{paused=!paused;};
+  keyFn=e=>{const k=e.key.toLowerCase();if(['arrowleft','a'].includes(k)){held.left=true;e.preventDefault();}if(['arrowright','d'].includes(k)){held.right=true;e.preventDefault();}if([' ','arrowup','w'].includes(k)){held.action=true;e.preventDefault();}};
+  const release=e=>{const k=e.key.toLowerCase();if(['arrowleft','a'].includes(k))held.left=false;if(['arrowright','d'].includes(k))held.right=false;if([' ','arrowup','w'].includes(k))held.action=false;};
+  window.addEventListener('keyup',release);
+  const oldGo=go;
+  const cleanup=()=>{cancelAnimationFrame(raf);window.removeEventListener('keyup',release);keyFn=null;};
+  window.addEventListener('pagehide',cleanup,{once:true});
+  games[0] && reset(games[0].id);
 }
 
 const tabs = {
-  Home, Prayer, Qibla, Adhkar, SOS, Nasheeds, 'Poki Arcade': PokiArcade,
+  Home, Prayer, Qibla, Adhkar, SOS, Nasheeds, 'Camp Arcade': CampArcade,
   'Tic-Tac-Toe': ttt, 'Connect Four': c4, '2048': g2048,
   Snake: snake, Minesweeper: mines, Memory: memory,
   Sudoku: sudoku, Hangman: hangman, Reversi: reversi, 'Lights Out': lightsOut,
